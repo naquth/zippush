@@ -75,6 +75,21 @@ describe('generateChangelog', () => {
   })
 })
 
+describe('OpenRouter', () => {
+  it('tanpa model → router model gratis', async () => {
+    mockFetch({ choices: [{ message: { content: 'chore: x' } }] })
+    await generateChangelog({ ...base, provider: 'openrouter' }, digest)
+    const [url, init] = (fetch as any).mock.calls[0]
+    expect(url).toBe('https://openrouter.ai/api/v1/chat/completions')
+    expect(JSON.parse(init.body).model).toBe('openrouter/free')
+  })
+  it('model manual tetap dihormati', async () => {
+    mockFetch({ choices: [{ message: { content: 'chore: x' } }] })
+    await generateChangelog({ ...base, provider: 'openrouter', model: 'google/gemma-3-27b-it:free' }, digest)
+    expect(JSON.parse((fetch as any).mock.calls[0][1].body).model).toBe('google/gemma-3-27b-it:free')
+  })
+})
+
 describe('engine + composeMessage', () => {
   const enc = (s: string) => new TextEncoder().encode(s)
   const run = async (compose?: any) => {

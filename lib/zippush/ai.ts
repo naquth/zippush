@@ -16,7 +16,7 @@ export const PROVIDERS: Record<AiProvider, { label: string; host: string; defaul
   openai: { label: 'OpenAI', host: 'api.openai.com', defaultModel: 'gpt-4o-mini' },
   gemini: { label: 'Google Gemini', host: 'generativelanguage.googleapis.com', defaultModel: 'gemini-2.0-flash' },
   groq: { label: 'Groq', host: 'api.groq.com', defaultModel: 'llama-3.3-70b-versatile' },
-  openrouter: { label: 'OpenRouter', host: 'openrouter.ai', defaultModel: 'openai/gpt-4o-mini' },
+  openrouter: { label: 'OpenRouter (model gratis)', host: 'openrouter.ai', defaultModel: 'openrouter/free' },
 }
 
 export interface ChangeDigest {
