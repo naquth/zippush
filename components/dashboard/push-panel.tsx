@@ -246,13 +246,7 @@ export function PushPanel() {
             <Eyebrow>Tujuan</Eyebrow>
             <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
               <div className="grid gap-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <Label className="text-xs text-muted-foreground">Repositori tujuan</Label>
-                  <button type="button" onClick={() => setCreateOpen(true)} disabled={running}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-foreground underline decoration-primary underline-offset-4 disabled:opacity-50">
-                    <Plus className="h-3 w-3" /> Buat repo baru
-                  </button>
-                </div>
+                <Label className="text-xs text-muted-foreground">Repositori tujuan</Label>
                 <Select
                   value={config.repo ? `${owner}/${config.repo.trim()}` : ""}
                   onValueChange={(full) => {
@@ -270,6 +264,9 @@ export function PushPanel() {
                     ))}
                   </SelectContent>
                 </Select>
+                <Button type="button" variant="secondary" size="sm" className="w-full" onClick={() => setCreateOpen(true)} disabled={running}>
+                  <Plus className="h-4 w-4" /> Buat repo baru
+                </Button>
               </div>
               <div className="grid gap-1.5">
                 <Label className="text-xs text-muted-foreground">Branch</Label>
