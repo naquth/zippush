@@ -4,7 +4,7 @@ import "@fontsource-variable/sora"
 import "@fontsource-variable/jetbrains-mono"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
-import { GithubProvider } from "@/lib/github-context"
+import { WorkspaceProvider } from "@/lib/workspace"
 import { PwaRegister } from "@/components/pwa-register"
 
 export const metadata: Metadata = {
@@ -36,10 +36,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="id" suppressHydrationWarning>
       <body>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <GithubProvider>
+          <WorkspaceProvider>
             {children}
             <PwaRegister />
-          </GithubProvider>
+          </WorkspaceProvider>
         </ThemeProvider>
       </body>
     </html>

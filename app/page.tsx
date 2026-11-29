@@ -1,17 +1,18 @@
-"use client"
-
 import { AppShell } from "@/components/shell/app-shell"
-import { Uploader } from "@/components/dashboard/uploader"
-import { Explorer } from "@/components/dashboard/explorer"
-import { Repositories } from "@/components/dashboard/repositories"
-import { SettingsPanel } from "@/components/dashboard/settings-panel"
-import { Toaster } from "@/components/ui/sonner"
+import { PushPanel } from "@/components/dashboard/push-panel"
+import { RepoBrowser } from "@/components/dashboard/repo-browser"
+import { RepoList } from "@/components/dashboard/repo-list"
+import { Preferences } from "@/components/dashboard/preferences"
 
-export default function Home() {
+export default function Page() {
   return (
-    <>
-      <AppShell views={{ upload: <Uploader />, explorer: <Explorer />, repositories: <Repositories />, settings: <SettingsPanel /> }} />
-      <Toaster position="top-center" />
-    </>
+    <AppShell
+      views={{
+        upload: <PushPanel />,
+        explorer: <RepoBrowser />,
+        repositories: <RepoList />,
+        settings: <Preferences />,
+      }}
+    />
   )
 }

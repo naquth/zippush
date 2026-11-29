@@ -28,9 +28,15 @@ ZIP 600 file teks ≈ **<10 request** (sebelumnya 600+).
 - **Repositori**: daftar publik **dan privat**, jadikan target, buat, hapus (wajib ketik nama)
 - Mode terang/gelap, PWA (service worker berversi), responsif mobile, deep-link per layar (`#settings`)
 
+## Changelog AI
+Aktifkan di **Pengaturan → Changelog AI**: setiap unggahan, pesan commit disusun otomatis dari perubahan nyata (file baru / diubah / dihapus) — subjek ≤72 karakter + poin-poin ringkas, Bahasa Indonesia atau English. Penyedia: Anthropic, OpenAI, Gemini, Groq, OpenRouter (API key milikmu, dipanggil langsung dari browser).
+- Default hanya **nama file** yang dikirim; cuplikan isi file (±500 karakter, maks. 10 file teks) hanya bila kamu mengaktifkannya.
+- AI gagal / timeout / kunci kosong → otomatis pakai template pesan commit; unggahan tidak pernah tertahan.
+- Pratinjau (dry-run) tidak memanggil AI.
+
 ## Privasi & keamanan
 - Tidak ada backend: browser → `api.github.com` langsung (dikunci oleh CSP `connect-src`).
-- Token **default hanya di sessionStorage** (hilang saat tab ditutup). "Ingat token" opsional (disimpan tanpa enkripsi — jangan di perangkat bersama). Ekspor konfigurasi **tidak** menyertakan token.
+- Token & kunci AI **default hanya di sessionStorage** (hilang saat tab ditutup). "Ingat token" opsional (disimpan tanpa enkripsi — jangan di perangkat bersama). Ekspor konfigurasi **tidak** menyertakan token.
 - Scope token: `repo` (+ `workflow` bila menyentuh `.github/workflows`, + `delete_repo` untuk hapus repo). Fine-grained token per-repo lebih aman.
 
 ## Menjalankan
@@ -52,4 +58,4 @@ python3 e2e/e2e.py
 ```
 
 ## Lisensi
-Apache-2.0. Karya turunan dari GITHUB-UPLOADER oleh SANN404 FORUM GROUP — lihat `LICENSE` dan `NOTICE`.
+MIT © 2026 Naquth — lihat `LICENSE`.

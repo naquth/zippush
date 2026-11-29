@@ -1,60 +1,50 @@
-// Naquth service worker — aman terhadap deploy baru:
-//  • navigasi: network-first (selalu HTML terbaru; cache hanya untuk offline)
-//  • /_next/static/*: cache-first (nama file ber-hash, immutable)
-//  • aset statis lain: stale-while-revalidate
-//  • tidak pernah menyentuh request non-GET atau lintas-origin (termasuk api.github.com)
-const VERSION = "naquth-v2"
-const SHELL = ["/", "/manifest.json", "/icons/icon-192.png"]
+// Service worker Naquth. Strategi per jenis permintaan:
+//   dokumen   → jaringan dulu, salinan lokal hanya saat offline
+//   _next/static (nama ber-hash) → cache dulu
+//   aset lain → tampilkan cache, segarkan di belakang layar
+// Permintaan non-GET dan lintas-origin (GitHub, penyedia AI) tidak pernah disentuh.
+const CACHE = "naquth-v3"
+const PRECACHE = ["/", "/manifest.json", "/icons/icon-192.png"]
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(VERSION).then((cache) => Promise.allSettled(SHELL.map((u) => cache.add(u)))).then(() => self.skipWaiting())
-  )
+const remember = async (key, res) => {
+  if (res && res.ok) (await caches.open(CACHE)).put(key, res.clone())
+  return res
+}
+
+const strategies = {
+  async document(req) {
+    try { return await remember("/", await fetch(req)) }
+    catch { return (await caches.match("/")) || Response.error() }
+  },
+  async immutable(req) {
+    return (await caches.match(req)) || remember(req, await fetch(req))
+  },
+  async revalidate(req) {
+    const hit = await caches.match(req)
+    const fresh = fetch(req).then((r) => remember(req, r)).catch(() => hit || Response.error())
+    return hit || fresh
+  },
+}
+
+self.addEventListener("install", (e) => {
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE)
+    await Promise.allSettled(PRECACHE.map((u) => c.add(u)))
+    await self.skipWaiting()
+  })())
 })
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  )
+self.addEventListener("activate", (e) => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k)
+    await self.clients.claim()
+  })())
 })
 
-self.addEventListener("fetch", (event) => {
-  const req = event.request
-  if (req.method !== "GET") return
-  const url = new URL(req.url)
-  if (url.origin !== self.location.origin) return
-
-  if (req.mode === "navigate") {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put("/", copy)) }
-          return res
-        })
-        .catch(() => caches.match("/").then((r) => r || Response.error()))
-    )
-    return
-  }
-
-  if (url.pathname.startsWith("/_next/static/")) {
-    event.respondWith(
-      caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-        if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)) }
-        return res
-      }))
-    )
-    return
-  }
-
-  event.respondWith(
-    caches.match(req).then((hit) => {
-      const net = fetch(req).then((res) => {
-        if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)) }
-        return res
-      }).catch(() => hit || Response.error())
-      return hit || net
-    })
-  )
+self.addEventListener("fetch", (e) => {
+  const { request } = e
+  const url = new URL(request.url)
+  if (request.method !== "GET" || url.origin !== self.location.origin) return
+  const kind = request.mode === "navigate" ? "document" : url.pathname.startsWith("/_next/static/") ? "immutable" : "revalidate"
+  e.respondWith(strategies[kind](request))
 })

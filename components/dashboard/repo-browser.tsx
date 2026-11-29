@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { toast } from "sonner"
 import { RefreshCw, Trash2, ChevronRight, Download, Search, FolderTree, Home } from "lucide-react"
-import { useGithub } from "@/lib/github-context"
+import { useWorkspace } from "@/lib/workspace"
 import { useShell } from "@/components/shell/shell-context"
 import { ViewHeader } from "@/components/shell/view-header"
 import { FileGlyph } from "@/components/dashboard/file-glyph"
@@ -16,8 +16,8 @@ import { runDelete } from "@/lib/zippush/engine"
 
 const fmt = (b: number) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : b > 1024 ? `${(b / 1024).toFixed(1)} KB` : `${b} B`)
 
-export function Explorer() {
-  const { config, isConfigured, client, contentsVersion, owner } = useGithub()
+export function RepoBrowser() {
+  const { config, isConfigured, client, contentsVersion, owner } = useWorkspace()
   const { setView } = useShell()
   const [items, setItems] = useState<ContentItem[]>([])
   const [path, setPath] = useState("")

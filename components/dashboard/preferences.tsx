@@ -2,8 +2,8 @@
 
 import { useState, useRef, useEffect, type ReactNode } from "react"
 import { toast } from "sonner"
-import { Download, Upload, Trash, Save, CheckCircle2, XCircle, Eye, EyeOff, ShieldAlert, ExternalLink, KeyRound, Target, Database } from "lucide-react"
-import { useGithub, defaultConfig, type GitHubConfig } from "@/lib/github-context"
+import { Download, Upload, Trash, Save, CheckCircle2, XCircle, Eye, EyeOff, ShieldAlert, ExternalLink, KeyRound, Target, Database, Sparkles } from "lucide-react"
+import { useWorkspace, defaultConfig, type PushConfig } from "@/lib/workspace"
 import { ViewHeader } from "@/components/shell/view-header"
 import { Card, CardContent } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
@@ -13,6 +13,7 @@ import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { normalizeFolder } from "@/lib/zippush/paths"
+import { PROVIDERS, type AiProvider, type AiLanguage } from "@/lib/zippush/ai"
 
 const TOKEN_URL = "https://github.com/settings/tokens/new?scopes=repo,workflow&description=Naquth"
 
@@ -34,18 +35,19 @@ function Section({ n, icon, title, desc, children }: { n: number; icon: ReactNod
   )
 }
 
-export function SettingsPanel() {
-  const { config, setConfig, clearAll, user, scopes, userError, owner, repositories, branches, refreshUser } = useGithub()
-  const [form, setForm] = useState<GitHubConfig>(config)
+export function Preferences() {
+  const { config, setConfig, clearAll, user, scopes, userError, owner, repositories, branches, refreshUser } = useWorkspace()
+  const [form, setForm] = useState<PushConfig>(config)
   const [showToken, setShowToken] = useState(false)
+  const [showAiKey, setShowAiKey] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => setForm(config), [config])
-  const patch = (p: Partial<GitHubConfig>) => setForm((f) => ({ ...f, ...p }))
+  const patch = (p: Partial<PushConfig>) => setForm((f) => ({ ...f, ...p }))
 
   const handleSave = async () => {
     try { normalizeFolder(form.targetFolder) } catch (e) { return toast.error((e as Error).message) }
-    await setConfig({ ...form, token: form.token.trim(), username: form.username.trim(), repo: form.repo.trim(), branch: form.branch.trim() || "main" })
+    await setConfig({ ...form, aiKey: form.aiKey.trim(), aiModel: form.aiModel.trim(), token: form.token.trim(), username: form.username.trim(), repo: form.repo.trim(), branch: form.branch.trim() || "main" })
     toast.success("Pengaturan disimpan")
   }
 
@@ -55,9 +57,9 @@ export function SettingsPanel() {
   }
 
   const exportConfig = () => {
-    // token SENGAJA tidak diekspor
-    const { token: _t, rememberToken: _r, ...safe } = form
-    void _t; void _r
+    // token & kunci AI SENGAJA tidak diekspor
+    const { token: _t, aiKey: _k, rememberToken: _r, ...safe } = form
+    void _t; void _k; void _r
     const url = URL.createObjectURL(new Blob([JSON.stringify(safe, null, 2)], { type: "application/json" }))
     const a = document.createElement("a")
     a.href = url; a.download = "naquth-config.json"; a.click()
@@ -76,6 +78,9 @@ export function SettingsPanel() {
         patch({
           username: s(d.username, ""), repo: s(d.repo, ""), branch: s(d.branch, "main"),
           targetFolder: s(d.targetFolder, ""), commitMessageTemplate: s(d.commitMessageTemplate, defaultConfig.commitMessageTemplate),
+          aiEnabled: d.aiEnabled === true, aiSnippets: d.aiSnippets === true,
+          aiProvider: (typeof d.aiProvider === "string" && d.aiProvider in PROVIDERS ? d.aiProvider : defaultConfig.aiProvider) as AiProvider,
+          aiLanguage: (d.aiLanguage === "en" ? "en" : "id") as AiLanguage, aiModel: s(d.aiModel, ""),
         })
         toast.success("Konfigurasi diimpor (token tidak ikut). Tekan Simpan.")
       } catch {
@@ -200,8 +205,61 @@ export function SettingsPanel() {
           </div>
         </Section>
 
-        {/* ───── 3. data ───── */}
-        <Section n={3} icon={<Database className="h-5 w-5" />} title="Data lokal" desc="Cadangkan pengaturan (tanpa token) atau bersihkan sesi di perangkat ini.">
+        {/* ───── 3. changelog AI ───── */}
+        <Section n={3} icon={<Sparkles className="h-5 w-5" />} title="Changelog AI" desc="Pesan commit dibuat otomatis dari perubahan nyata di setiap unggahan.">
+          <div className="flex items-center justify-between gap-4 rounded-2xl border bg-secondary/40 p-4">
+            <div>
+              <Label htmlFor="ai-on">Buat pesan commit dengan AI</Label>
+              <p className="mt-1 text-xs text-muted-foreground">Bila gagal atau kunci kosong, otomatis memakai template pesan commit.</p>
+            </div>
+            <Switch id="ai-on" checked={form.aiEnabled} onCheckedChange={(v) => patch({ aiEnabled: v })} />
+          </div>
+          {form.aiEnabled && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label>Penyedia</Label>
+                <Select value={form.aiProvider} onValueChange={(v) => patch({ aiProvider: v as AiProvider })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{(Object.keys(PROVIDERS) as AiProvider[]).map((k) => <SelectItem key={k} value={k}>{PROVIDERS[k].label}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-2">
+                <Label>Bahasa pesan</Label>
+                <Select value={form.aiLanguage} onValueChange={(v) => patch({ aiLanguage: v as AiLanguage })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="id">Bahasa Indonesia</SelectItem>
+                    <SelectItem value="en">English</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-2 sm:col-span-2">
+                <Label htmlFor="ai-key">API key {PROVIDERS[form.aiProvider].label}</Label>
+                <div className="relative">
+                  <Input id="ai-key" type={showAiKey ? "text" : "password"} value={form.aiKey} onChange={(e) => patch({ aiKey: e.target.value })} placeholder="Tempel API key" autoComplete="off" className="pr-11" />
+                  <button type="button" onClick={() => setShowAiKey((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-muted-foreground hover:text-foreground" aria-label={showAiKey ? "Sembunyikan kunci" : "Tampilkan kunci"}>
+                    {showAiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                <p className="text-xs text-muted-foreground">Dikirim langsung dari browser ke <code className="font-mono">{PROVIDERS[form.aiProvider].host}</code>. Disimpan seperti token (hanya sesi, kecuali &ldquo;ingat token&rdquo; aktif) dan tidak ikut diekspor.</p>
+              </div>
+              <div className="grid gap-2 sm:col-span-2">
+                <Label htmlFor="ai-model">Model (opsional)</Label>
+                <Input id="ai-model" value={form.aiModel} onChange={(e) => patch({ aiModel: e.target.value })} placeholder={PROVIDERS[form.aiProvider].defaultModel} autoComplete="off" />
+              </div>
+              <div className="flex items-center justify-between gap-4 rounded-2xl border bg-secondary/40 p-4 sm:col-span-2">
+                <div>
+                  <Label htmlFor="ai-snip">Sertakan cuplikan isi file</Label>
+                  <p className="mt-1 text-xs text-muted-foreground">Mati: AI hanya menerima daftar nama file. Hidup: ±500 karakter awal dari maks. 10 file teks juga dikirim ke penyedia AI — jangan aktifkan untuk kode rahasia.</p>
+                </div>
+                <Switch id="ai-snip" checked={form.aiSnippets} onCheckedChange={(v) => patch({ aiSnippets: v })} />
+              </div>
+            </div>
+          )}
+        </Section>
+
+        {/* ───── 4. data ───── */}
+        <Section n={4} icon={<Database className="h-5 w-5" />} title="Data lokal" desc="Cadangkan pengaturan (tanpa token) atau bersihkan sesi di perangkat ini.">
           <div className="flex flex-wrap gap-2">
             <input type="file" ref={fileRef} className="hidden" accept=".json,application/json" onChange={importConfig} />
             <Button variant="secondary" size="sm" title="Ekspor konfigurasi (tanpa token)" aria-label="Ekspor konfigurasi" onClick={exportConfig}><Download className="h-4 w-4" /> Ekspor</Button>

@@ -1,7 +1,8 @@
 {
   "name": "Naquth",
   "short_name": "Naquth",
-  "description": "Push ZIP, folder, atau file ke GitHub dalam satu commit — langsung dari browser.",
+  "description": "Kirim ZIP, folder, atau file ke GitHub sebagai satu commit — dari browser, dengan changelog AI.",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { toast } from "sonner"
 import { Lock, Globe, Star, GitFork, Trash2, Check, Plus, RefreshCw, Search, KeyRound } from "lucide-react"
-import { useGithub } from "@/lib/github-context"
+import { useWorkspace } from "@/lib/workspace"
 import { useShell } from "@/components/shell/shell-context"
 import { ViewHeader } from "@/components/shell/view-header"
 import { Card, CardContent } from "@/components/ui/card"
@@ -17,8 +17,8 @@ import { cn } from "@/lib/utils"
 
 const NAME_RE = /^[A-Za-z0-9._-]{1,100}$/
 
-export function Repositories() {
-  const { config, setConfig, repositories, reposLoading, refreshRepositories, client, owner } = useGithub()
+export function RepoList() {
+  const { config, setConfig, repositories, reposLoading, refreshRepositories, client, owner } = useWorkspace()
   const { setView } = useShell()
   const [search, setSearch] = useState("")
   const [createOpen, setCreateOpen] = useState(false)

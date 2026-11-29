@@ -7,7 +7,7 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { Guide } from "@/components/shell/guide"
 import { ShellContext, type ViewId } from "@/components/shell/shell-context"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { useGithub } from "@/lib/github-context"
+import { useWorkspace } from "@/lib/workspace"
 import { cn } from "@/lib/utils"
 
 const NAV: Array<{ id: ViewId; label: string; hint: string; icon: LucideIcon }> = [
@@ -19,7 +19,7 @@ const NAV: Array<{ id: ViewId; label: string; hint: string; icon: LucideIcon }> 
 const IDS = NAV.map((n) => n.id)
 
 function ConnectionCard({ onConnect }: { onConnect: () => void }) {
-  const { config, user, userError, owner, isConfigured } = useGithub()
+  const { config, user, userError, owner, isConfigured } = useWorkspace()
   if (!config.token) {
     return (
       <button onClick={onConnect} className="w-full rounded-2xl border border-dashed border-brand bg-primary/5 p-3 text-left transition hover:bg-primary/10">
@@ -54,7 +54,7 @@ function ConnectionCard({ onConnect }: { onConnect: () => void }) {
 }
 
 export function AppShell({ views }: { views: Record<ViewId, ReactNode> }) {
-  const { config } = useGithub()
+  const { config } = useWorkspace()
   const [view, setViewState] = useState<ViewId>("upload")
 
   const setView = useCallback((v: ViewId) => {

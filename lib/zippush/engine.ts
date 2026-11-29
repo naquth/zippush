@@ -15,6 +15,11 @@ export interface EngineOptions {
   dryRun?: boolean
   /** jumlah upload blob paralel (default 6) */
   concurrency?: number
+  /**
+   * Opsional: dipanggil tepat sebelum commit dibuat, dengan daftar perubahan nyata.
+   * Mengembalikan pesan commit pengganti, atau null/melempar galat → pakai `commitMessage`.
+   */
+  composeMessage?: (ctx: { changes: ChangeSet; summary: PushSummary; texts: Map<string, string> }) => Promise<string | null>
 }
 
 export interface EngineCallbacks {
@@ -198,8 +203,27 @@ export async function runPush(gh: GitHubApi, opts: EngineOptions, cb: EngineCall
   cb.log('ok', `Tree: ${treeSha.slice(0, 7)}`)
   for (const p of plans) cb.fileDone(p.entry.srcIndex)
 
+  let message = opts.commitMessage
+  if (opts.composeMessage) {
+    cb.log('info', 'Menyusun changelog dengan AI…')
+    try {
+      const texts = new Map<string, string>()
+      for (const p of plans) {
+        const t = tryDecodeText(p.entry.data)
+        if (t !== null) texts.set(p.entry.path, t)
+      }
+      const composed = await opts.composeMessage({ changes, summary, texts })
+      if (composed) {
+        message = composed
+        cb.log('ok', `Pesan commit AI: ${composed.split('\n')[0]}`)
+      }
+    } catch (e) {
+      cb.log('warn', `AI gagal (${(e as Error).message}) — memakai pesan dari template.`)
+    }
+  }
+
   cb.log('info', 'Membuat commit…')
-  const commitSha = await gh.createCommit(opts.commitMessage, treeSha, headSha)
+  const commitSha = await gh.createCommit(message, treeSha, headSha)
   cb.log('ok', `Commit: ${commitSha.slice(0, 7)}`)
   cb.progress(95)
 

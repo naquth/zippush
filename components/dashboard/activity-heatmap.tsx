@@ -1,6 +1,6 @@
 "use client"
 import { useEffect, useMemo, useRef } from "react"
-import { useGithub } from "@/lib/github-context"
+import { useWorkspace } from "@/lib/workspace"
 import { Card, CardContent } from "@/components/ui/card"
 import { Eyebrow } from "@/components/shell/view-header"
 
@@ -14,7 +14,7 @@ const bg = (l: number): React.CSSProperties =>
 
 /** Peta aktivitas ala kalender: 20 minggu terakhir. Menggantikan grafik batang. */
 export function ActivityHeatmap() {
-  const { uploadHistory } = useGithub()
+  const { uploadHistory } = useWorkspace()
   const scroller = useRef<HTMLDivElement>(null)
   useEffect(() => { scroller.current?.scrollTo({ left: scroller.current.scrollWidth }) }, [])
   const { cells, total, days, max } = useMemo(() => {

@@ -1,6 +1,5 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
-}
+/** Gabungkan nama kelas kondisional lalu selesaikan bentrok utilitas Tailwind. */
+export const cn = (...parts: ClassValue[]): string => twMerge(clsx(parts))

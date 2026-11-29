@@ -4,7 +4,7 @@ import { useState, useRef, useCallback, useMemo } from "react"
 import { useDropzone } from "react-dropzone"
 import { toast } from "sonner"
 import { CloudUpload, FolderUp, FileArchive, Eye, Rocket, ExternalLink, CheckCircle2, AlertTriangle, Check, GitBranch, ChevronDown, Layers, Eraser, Plus, Minus, Equal, Pencil } from "lucide-react"
-import { useGithub } from "@/lib/github-context"
+import { useWorkspace } from "@/lib/workspace"
 import { useShell } from "@/components/shell/shell-context"
 import { ViewHeader, Eyebrow } from "@/components/shell/view-header"
 import { Card, CardContent } from "@/components/ui/card"
@@ -18,6 +18,7 @@ import { ProgressRing } from "@/components/dashboard/progress-ring"
 import { RunConsole, type LogLine } from "@/components/dashboard/run-console"
 import { ActivityHeatmap } from "@/components/dashboard/activity-heatmap"
 import { GitHubClient } from "@/lib/zippush/github"
+import { generateChangelog, buildSnippets } from "@/lib/zippush/ai"
 import { runPush, type EngineResult } from "@/lib/zippush/engine"
 import { prepareEntries, normalizeFolder, formatCommitMessage } from "@/lib/zippush/paths"
 import { withKeepAlive } from "@/lib/zippush/runtime"
@@ -57,9 +58,9 @@ async function zipItems(file: File): Promise<QueueItem[]> {
   return out
 }
 
-export function Uploader() {
+export function PushPanel() {
   const { setView } = useShell()
-  const { config, setConfig, owner, isConfigured, recordUploads, bumpContents, repositories, reposLoading, branches } = useGithub()
+  const { config, setConfig, owner, isConfigured, recordUploads, bumpContents, repositories, reposLoading, branches } = useWorkspace()
   const [queue, setQueue] = useState<QueueItem[]>([])
   const [busy, setBusy] = useState<"" | "zip" | "run">("")
   const [progress, setProgress] = useState(0)
@@ -152,6 +153,17 @@ export function Uploader() {
             branch: config.branch.trim(),
             commitMessage: formatCommitMessage(config.commitMessageTemplate, entries.map((e) => e.path)),
             entries, clearRepo: mirror, scopePrefix: prefix, skipped, dryRun,
+            composeMessage: config.aiEnabled && config.aiKey.trim()
+              ? async ({ changes, summary, texts }) => generateChangelog(
+                  { provider: config.aiProvider, apiKey: config.aiKey.trim(), model: config.aiModel, language: config.aiLanguage },
+                  {
+                    repo: `${owner}/${config.repo.trim()}`, branch: config.branch.trim(), changes, summary,
+                    snippets: config.aiSnippets
+                      ? buildSnippets([...changes.added, ...changes.modified].map((path) => ({ path, text: texts.get(path) ?? null })))
+                      : undefined,
+                  }
+                )
+              : undefined,
           },
           { log, progress: (p) => setProgress((prev) => Math.max(prev, p)), fileDone: () => {} }
         )

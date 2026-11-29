@@ -1,9 +1,8 @@
 "use client"
 
-import * as React from "react"
-import { ThemeProvider as NextThemesProvider } from "next-themes"
-import { type ThemeProviderProps } from "next-themes"
+import type { ComponentProps } from "react"
+import { ThemeProvider as Provider } from "next-themes"
 
-export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
-  return <NextThemesProvider {...props}>{children}</NextThemesProvider>
-}
+export type ThemeProviderProps = ComponentProps<typeof Provider>
+
+export const ThemeProvider = (props: ThemeProviderProps) => <Provider {...props} />
