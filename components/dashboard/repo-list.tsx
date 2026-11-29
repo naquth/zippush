@@ -9,13 +9,10 @@ import { ViewHeader } from "@/components/shell/view-header"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
+import { CreateRepoDialog } from "@/components/dashboard/create-repo-dialog"
 import type { GitHubRepo } from "@/lib/zippush/github"
 import { cn } from "@/lib/utils"
-
-const NAME_RE = /^[A-Za-z0-9._-]{1,100}$/
 
 export function RepoList() {
   const { config, setConfig, repositories, reposLoading, refreshRepositories, client, owner } = useWorkspace()
@@ -24,31 +21,11 @@ export function RepoList() {
   const [createOpen, setCreateOpen] = useState(false)
   const [toDelete, setToDelete] = useState<GitHubRepo | null>(null)
   const [confirmName, setConfirmName] = useState("")
-  const [name, setName] = useState("")
-  const [desc, setDesc] = useState("")
-  const [isPrivate, setIsPrivate] = useState(true)
-  const [creating, setCreating] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
   const selectRepo = (r: GitHubRepo) => {
     void setConfig({ ...config, username: r.owner.login, repo: r.name, branch: r.default_branch || "main" })
     toast.success(`Target: ${r.full_name}`)
-  }
-
-  const handleCreate = async () => {
-    if (!NAME_RE.test(name)) return toast.error("Nama repo hanya boleh huruf, angka, titik, strip, dan underscore.")
-    setCreating(true)
-    try {
-      const r = await client.createRepo(name, desc, isPrivate)
-      toast.success("Repositori berhasil dibuat dan dijadikan target.")
-      setCreateOpen(false); setName(""); setDesc("")
-      selectRepo(r)
-      refreshRepositories()
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Gagal membuat repositori")
-    } finally {
-      setCreating(false)
-    }
   }
 
   const handleDelete = async () => {
@@ -141,23 +118,7 @@ export function RepoList() {
       </div>
       {!reposLoading && filtered.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">Tidak ada repositori yang cocok.</p>}
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Buat repositori baru</DialogTitle><DialogDescription>Akan dibuat dengan README awal, lalu dijadikan target.</DialogDescription></DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2"><Label htmlFor="rn">Nama repositori *</Label><Input id="rn" value={name} onChange={(e) => setName(e.target.value)} placeholder="my-awesome-project" autoComplete="off" /></div>
-            <div className="space-y-2"><Label htmlFor="rd">Deskripsi</Label><Input id="rd" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Deskripsi singkat" /></div>
-            <div className="flex items-center justify-between gap-3 rounded-2xl border bg-secondary/40 p-3.5">
-              <div className="space-y-0.5">
-                <Label className="flex items-center gap-2 text-sm">{isPrivate ? <Lock className="h-4 w-4" /> : <Globe className="h-4 w-4" />} Repositori Privat</Label>
-                <p className="text-xs text-muted-foreground">{isPrivate ? "Hanya Anda dan kolaborator yang bisa melihat." : "Siapa pun di internet bisa melihat."}</p>
-              </div>
-              <Switch checked={isPrivate} onCheckedChange={setIsPrivate} />
-            </div>
-            <Button className="w-full" onClick={handleCreate} disabled={creating || !name}>{creating ? "Membuat…" : "Buat Repositori"}</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <CreateRepoDialog open={createOpen} onOpenChange={setCreateOpen} />
 
       <Dialog open={!!toDelete} onOpenChange={(o) => !o && !deleting && setToDelete(null)}>
         <DialogContent>

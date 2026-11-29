@@ -17,6 +17,7 @@ import { FileTree } from "@/components/dashboard/file-tree"
 import { ProgressRing } from "@/components/dashboard/progress-ring"
 import { RunConsole, type LogLine } from "@/components/dashboard/run-console"
 import { ActivityHeatmap } from "@/components/dashboard/activity-heatmap"
+import { CreateRepoDialog } from "@/components/dashboard/create-repo-dialog"
 import { GitHubClient } from "@/lib/zippush/github"
 import { generateChangelog, buildSnippets } from "@/lib/zippush/ai"
 import { runPush, type EngineResult } from "@/lib/zippush/engine"
@@ -60,6 +61,7 @@ async function zipItems(file: File): Promise<QueueItem[]> {
 
 export function PushPanel() {
   const { setView } = useShell()
+  const [createOpen, setCreateOpen] = useState(false)
   const { config, setConfig, owner, isConfigured, recordUploads, bumpContents, repositories, reposLoading, branches } = useWorkspace()
   const [queue, setQueue] = useState<QueueItem[]>([])
   const [busy, setBusy] = useState<"" | "zip" | "run">("")
@@ -244,7 +246,13 @@ export function PushPanel() {
             <Eyebrow>Tujuan</Eyebrow>
             <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
               <div className="grid gap-1.5">
-                <Label className="text-xs text-muted-foreground">Repositori tujuan</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-xs text-muted-foreground">Repositori tujuan</Label>
+                  <button type="button" onClick={() => setCreateOpen(true)} disabled={running}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-foreground underline decoration-primary underline-offset-4 disabled:opacity-50">
+                    <Plus className="h-3 w-3" /> Buat repo baru
+                  </button>
+                </div>
                 <Select
                   value={config.repo ? `${owner}/${config.repo.trim()}` : ""}
                   onValueChange={(full) => {
@@ -290,6 +298,8 @@ export function PushPanel() {
           </CardContent>
         </Card>
       )}
+
+      <CreateRepoDialog open={createOpen} onOpenChange={setCreateOpen} />
 
       {/* ───── landasan ───── */}
       <div
