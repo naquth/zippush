@@ -245,7 +245,7 @@ export function Preferences() {
               </div>
               <div className="grid gap-2 sm:col-span-2">
                 <Label htmlFor="ai-model">Model (opsional)</Label>
-                <Input id="ai-model" value={form.aiModel} onChange={(e) => patch({ aiModel: e.target.value })} placeholder={PROVIDERS[form.aiProvider].defaultModel} autoComplete="off" />
+                <Input id="ai-model" value={form.aiModel} onChange={(e) => patch({ aiModel: e.target.value })} placeholder={form.aiProvider === "openrouter" ? "Kosong = otomatis, balapan model gratis" : PROVIDERS[form.aiProvider].defaultModel} autoComplete="off" />
               </div>
               <div className="flex items-center justify-between gap-4 rounded-2xl border bg-secondary/40 p-4 sm:col-span-2">
                 <div>

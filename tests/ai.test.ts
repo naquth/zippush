@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { FakeGitHub } from './fakeGithub'
 import { runPush } from '../lib/zippush/engine'
 import { prepareEntries } from '../lib/zippush/paths'
-import { generateChangelog, cleanMessage, buildSnippets, type ChangeDigest } from '../lib/zippush/ai'
+import { generateChangelog, cleanMessage, buildSnippets, clearModelCache, type ChangeDigest } from '../lib/zippush/ai'
 
 const digest: ChangeDigest = {
   repo: 'naquth/demo', branch: 'main',
@@ -75,33 +75,82 @@ describe('generateChangelog', () => {
   })
 })
 
-describe('balasan kosong', () => {
-  it('OpenRouter mencoba ulang sampai dapat isi', async () => {
-    const f = vi.fn()
-      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '' }, finish_reason: 'length' }] }) })
-      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: [{ text: 'feat: ok' }] } }] }) })
-    vi.stubGlobal('fetch', f)
+const models = {
+  data: [
+    { id: 'a/llama-free:free', context_length: 100000, pricing: { prompt: '0', completion: '0' }, architecture: { output_modalities: ['text'] } },
+    { id: 'b/gemma-free:free', context_length: 50000, pricing: { prompt: '0', completion: '0' } },
+    { id: 'c/qwen-free:free', context_length: 32000, pricing: { prompt: '0', completion: '0' } },
+    { id: 'd/mistral-free:free', context_length: 32000, pricing: { prompt: '0', completion: '0' } },
+    { id: 'e/deepseek-r1:free', context_length: 160000, pricing: { prompt: '0', completion: '0' } },
+    { id: 'f/paid-model', context_length: 200000, pricing: { prompt: '0.001', completion: '0.002' } },
+    { id: 'openrouter/free', context_length: 200000, pricing: { prompt: '0', completion: '0' } },
+  ],
+}
+const chat = (text: string | null, finish = 'stop') => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: text }, finish_reason: finish }] }) })
+const listRes = (body: unknown = models, ok = true) => ({ ok, status: ok ? 200 : 500, json: async () => body })
+
+describe('OpenRouter model gratis', () => {
+  afterEach(() => clearModelCache())
+
+  it('mengambil daftar gratis, buang berbayar/pemikir/router, balapan 3 teratas', async () => {
+    const used: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: any) => {
+      if (url.endsWith('/models')) return listRes()
+      used.push(JSON.parse(init.body).model)
+      return chat('feat: ok')
+    }))
     expect(await generateChangelog({ ...base, provider: 'openrouter' }, digest)).toBe('feat: ok')
-    expect(f).toHaveBeenCalledTimes(2)
+    expect(used.sort()).toEqual(['a/llama-free:free', 'b/gemma-free:free', 'c/qwen-free:free'])
   })
-  it('tetap kosong → galat menyebut alasan berhenti', async () => {
-    mockFetch({ choices: [{ message: { content: null }, finish_reason: 'length' }] })
-    await expect(generateChangelog({ ...base, provider: 'openrouter' }, digest)).rejects.toThrow(/length/)
+
+  it('model lambat/kosong tidak menahan: yang lain menang', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: any) => {
+      if (url.endsWith('/models')) return listRes()
+      const m = JSON.parse(init.body).model as string
+      if (m.startsWith('a/')) return chat('', 'length')
+      if (m.startsWith('b/')) return new Promise((_, rej) => init.signal.addEventListener('abort', () => rej(Object.assign(new Error('x'), { name: 'AbortError' }))))
+      return chat('fix: dari c')
+    }))
+    expect(await generateChangelog({ ...base, provider: 'openrouter' }, digest)).toBe('fix: dari c')
+  })
+
+  it('semua gagal → galat jelas', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.endsWith('/models') ? listRes() : chat(null, 'length'))))
+    await expect(generateChangelog({ ...base, provider: 'openrouter' }, digest)).rejects.toThrow(/Semua model gratis gagal/)
+  })
+
+  it('daftar model gagal dimuat → jatuh ke openrouter/free', async () => {
+    const used: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: any) => {
+      if (url.endsWith('/models')) return listRes({}, false)
+      used.push(JSON.parse(init.body).model)
+      return chat('chore: x')
+    }))
+    await generateChangelog({ ...base, provider: 'openrouter' }, digest)
+    expect(used).toEqual(['openrouter/free'])
+  })
+
+  it('model manual dihormati dan tidak memanggil daftar model', async () => {
+    const f = vi.fn(async () => chat('chore: x'))
+    vi.stubGlobal('fetch', f)
+    await generateChangelog({ ...base, provider: 'openrouter', model: 'google/gemma-3-27b-it:free' }, digest)
+    expect(f).toHaveBeenCalledTimes(1)
+    expect(JSON.parse((f.mock.calls[0] as any)[1].body).model).toBe('google/gemma-3-27b-it:free')
   })
 })
 
-describe('OpenRouter', () => {
-  it('tanpa model → router model gratis', async () => {
-    mockFetch({ choices: [{ message: { content: 'chore: x' } }] })
-    await generateChangelog({ ...base, provider: 'openrouter' }, digest)
-    const [url, init] = (fetch as any).mock.calls[0]
-    expect(url).toBe('https://openrouter.ai/api/v1/chat/completions')
-    expect(JSON.parse(init.body).model).toBe('openrouter/free')
+describe('penyedia lain: balasan kosong', () => {
+  it('coba ulang sekali, array content terbaca', async () => {
+    const f = vi.fn()
+      .mockResolvedValueOnce(chat('', 'length'))
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: [{ text: 'feat: ok' }] } }] }) })
+    vi.stubGlobal('fetch', f)
+    expect(await generateChangelog({ ...base, provider: 'openai' }, digest)).toBe('feat: ok')
+    expect(f).toHaveBeenCalledTimes(2)
   })
-  it('model manual tetap dihormati', async () => {
-    mockFetch({ choices: [{ message: { content: 'chore: x' } }] })
-    await generateChangelog({ ...base, provider: 'openrouter', model: 'google/gemma-3-27b-it:free' }, digest)
-    expect(JSON.parse((fetch as any).mock.calls[0][1].body).model).toBe('google/gemma-3-27b-it:free')
+  it('tetap kosong → galat menyebut alasan berhenti', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => chat(null, 'length')))
+    await expect(generateChangelog({ ...base, provider: 'openai' }, digest)).rejects.toThrow(/length/)
   })
 })
 

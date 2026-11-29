@@ -29,7 +29,7 @@ ZIP 600 file teks ≈ **<10 request** (sebelumnya 600+).
 - Mode terang/gelap, PWA (service worker berversi), responsif mobile, deep-link per layar (`#settings`)
 
 ## Changelog AI
-Aktifkan di **Pengaturan → Changelog AI**: setiap unggahan, pesan commit disusun otomatis dari perubahan nyata (file baru / diubah / dihapus) — subjek ≤72 karakter + poin-poin ringkas, Bahasa Indonesia atau English. Penyedia: Anthropic, OpenAI, Gemini, Groq, OpenRouter — OpenRouter otomatis memakai `openrouter/free` (model gratis dipilih acak oleh OpenRouter; model bisa diisi manual) (API key milikmu, dipanggil langsung dari browser).
+Aktifkan di **Pengaturan → Changelog AI**: setiap unggahan, pesan commit disusun otomatis dari perubahan nyata (file baru / diubah / dihapus) — subjek ≤72 karakter + poin-poin ringkas, Bahasa Indonesia atau English. Penyedia: Anthropic, OpenAI, Gemini, Groq, OpenRouter — OpenRouter tanpa model manual mengambil daftar model gratis yang sedang aktif lalu **membalapkan 3 model sekaligus** — yang pertama menjawab menang, jadi satu model yang lambat/macet tidak menahan commit (model bisa diisi manual) (API key milikmu, dipanggil langsung dari browser).
 - Default hanya **nama file** yang dikirim; cuplikan isi file (±500 karakter, maks. 10 file teks) hanya bila kamu mengaktifkannya.
 - AI gagal / timeout / kunci kosong → otomatis pakai template pesan commit; unggahan tidak pernah tertahan.
 - Pratinjau (dry-run) tidak memanggil AI.

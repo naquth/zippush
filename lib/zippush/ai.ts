@@ -31,7 +31,8 @@ export interface ChangeDigest {
 const MAX_PATHS_PER_GROUP = 60
 const MAX_SNIPPET_FILES = 10
 const SNIPPET_CHARS = 500
-const TIMEOUT_MS = 25_000
+const TIMEOUT_MS = 20_000
+const RACE_SIZE = 3
 
 /** Ambil cuplikan awal dari file teks yang baru/berubah. */
 export function buildSnippets(files: { path: string; text: string | null }[]): Record<string, string> {
@@ -75,9 +76,11 @@ function userPrompt(d: ChangeDigest): string {
   return parts.filter(Boolean).join('\n\n')
 }
 
-async function post(url: string, headers: Record<string, string>, body: unknown): Promise<any> {
+async function post(url: string, headers: Record<string, string>, body: unknown, outer?: AbortSignal): Promise<any> {
   const ctl = new AbortController()
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS)
+  const relay = () => ctl.abort()
+  outer?.addEventListener('abort', relay)
   try {
     const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: ctl.signal })
     if (!res.ok) {
@@ -91,6 +94,7 @@ async function post(url: string, headers: Record<string, string>, body: unknown)
     throw e
   } finally {
     clearTimeout(timer)
+    outer?.removeEventListener('abort', relay)
   }
 }
 
@@ -103,8 +107,7 @@ export function cleanMessage(raw: string): string {
   return lines.join('\n').slice(0, 1800).trim()
 }
 
-async function request(s: AiSettings, d: ChangeDigest): Promise<{ text: string; finish: string }> {
-  const model = s.model.trim() || PROVIDERS[s.provider].defaultModel
+async function request(s: AiSettings, d: ChangeDigest, model: string, signal?: AbortSignal): Promise<{ text: string; finish: string }> {
   const sys = systemPrompt(s.language)
   const usr = userPrompt(d)
   let text = ''
@@ -115,17 +118,17 @@ async function request(s: AiSettings, d: ChangeDigest): Promise<{ text: string; 
       'x-api-key': s.apiKey,
       'anthropic-version': '2023-06-01',
       'anthropic-dangerous-direct-browser-access': 'true',
-    }, { model, max_tokens: 1200, system: sys, messages: [{ role: 'user', content: usr }] })
+    }, { model, max_tokens: 1200, system: sys, messages: [{ role: 'user', content: usr }] }, signal)
     text = (r.content ?? []).map((b: { text?: string }) => b.text ?? '').join('')
   } else if (s.provider === 'gemini') {
     const r = await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       { 'x-goog-api-key': s.apiKey },
-      { systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: usr }] }], generationConfig: { maxOutputTokens: 2000, temperature: 0.3 } })
+      { systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: usr }] }], generationConfig: { maxOutputTokens: 2000, temperature: 0.3 } }, signal)
     text = (r.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join('')
   } else {
     const base = { openai: 'https://api.openai.com/v1', groq: 'https://api.groq.com/openai/v1', openrouter: 'https://openrouter.ai/api/v1' }[s.provider]
     const r = await post(`${base}/chat/completions`, { authorization: `Bearer ${s.apiKey}` },
-      { model, max_tokens: 2000, temperature: 0.3, messages: [{ role: 'system', content: sys }, { role: 'user', content: usr }] })
+      { model, max_tokens: 2000, temperature: 0.3, messages: [{ role: 'system', content: sys }, { role: 'user', content: usr }] }, signal)
     const c = r.choices?.[0]?.message?.content
     // sebagian model mengirim content berupa array bagian-bagian teks
     text = Array.isArray(c) ? c.map((x: { text?: string }) => x?.text ?? '').join('') : typeof c === 'string' ? c : ''
@@ -135,20 +138,79 @@ async function request(s: AiSettings, d: ChangeDigest): Promise<{ text: string; 
   return { text, finish }
 }
 
-/** Satu kali panggilan; model "berpikir" bisa menghabiskan token sebelum menulis jawaban → kosong. */
-async function callOnce(s: AiSettings, d: ChangeDigest): Promise<{ text: string; finish: string }> {
-  return request(s, d)
+interface ModelInfo {
+  id: string
+  context_length?: number
+  pricing?: { prompt?: string; completion?: string }
+  architecture?: { output_modalities?: string[] }
+}
+
+const FAMILY = /(llama|gemma|mistral|qwen|gpt-oss|deepseek-(chat|v3)|glm|nemotron)/i
+const THINKER = /(r1|thinking|reason|qwq|\bo[13]\b)/i
+let freeCache: { at: number; ids: string[] } | null = null
+
+/** Daftar model gratis OpenRouter yang sedang tersedia (publik, tanpa kunci), diurutkan paling layak dulu. */
+export async function listFreeModels(): Promise<string[]> {
+  if (freeCache && Date.now() - freeCache.at < 30 * 60_000) return freeCache.ids
+  const ctl = new AbortController()
+  const timer = setTimeout(() => ctl.abort(), 6_000)
+  try {
+    const res = await fetch('https://openrouter.ai/api/v1/models', { signal: ctl.signal })
+    if (!res.ok) return []
+    const data = ((await res.json())?.data ?? []) as ModelInfo[]
+    const ids = data
+      .filter((m) => m?.id && m.pricing?.prompt === '0' && m.pricing?.completion === '0')
+      .filter((m) => !m.architecture?.output_modalities || m.architecture.output_modalities.includes('text'))
+      .filter((m) => (m.context_length ?? 0) >= 8000 && !THINKER.test(m.id) && !m.id.startsWith('openrouter/'))
+      .sort((a, b) => Number(FAMILY.test(b.id)) - Number(FAMILY.test(a.id)) || (b.context_length ?? 0) - (a.context_length ?? 0))
+      .map((m) => m.id)
+    if (ids.length) freeCache = { at: Date.now(), ids }
+    return ids
+  } catch {
+    return []
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** Jalankan beberapa model sekaligus; yang pertama menghasilkan pesan menang, sisanya dibatalkan. */
+async function raceModels(s: AiSettings, d: ChangeDigest, models: string[]): Promise<string> {
+  const stop = new AbortController()
+  const tasks = models.map(async (m) => {
+    const r = await request(s, d, m, stop.signal)
+    const msg = cleanMessage(r.text)
+    if (!msg) throw new Error(`kosong${r.finish ? ` (${r.finish})` : ''}`)
+    return msg
+  })
+  try {
+    return await Promise.any(tasks)
+  } catch (e) {
+    const errs = ((e as AggregateError).errors ?? []) as Error[]
+    throw new Error(`Semua model gratis gagal: ${errs.map((x) => x.message).slice(0, 2).join('; ')} — coba lagi atau isi model manual`)
+  } finally {
+    stop.abort()
+  }
 }
 
 export async function generateChangelog(s: AiSettings, d: ChangeDigest): Promise<string> {
-  // OpenRouter "free" memilih model acak: kalau satu menjawab kosong, coba lagi (bisa dapat model lain).
-  const attempts = s.provider === 'openrouter' ? 3 : 2
+  const manual = s.model.trim()
+
+  // OpenRouter tanpa model manual: balapan beberapa model gratis supaya satu yang lambat/macet tidak menahan commit.
+  if (s.provider === 'openrouter' && !manual) {
+    const free = (await listFreeModels()).slice(0, RACE_SIZE)
+    return raceModels(s, d, free.length ? free : [PROVIDERS.openrouter.defaultModel])
+  }
+
+  const model = manual || PROVIDERS[s.provider].defaultModel
   let finish = ''
-  for (let i = 0; i < attempts; i++) {
-    const r = await callOnce(s, d)
+  for (let i = 0; i < 2; i++) {
+    const r = await request(s, d, model)
     const msg = cleanMessage(r.text)
     if (msg) return msg
     finish = r.finish
   }
   throw new Error(`AI mengembalikan pesan kosong${finish ? ` (alasan berhenti: ${finish})` : ''} — coba model lain di Pengaturan`)
 }
+
+/** Hapus cache daftar model (dipakai tes). */
+export const clearModelCache = () => { freeCache = null }
