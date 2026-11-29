@@ -45,6 +45,9 @@ describe('generateChangelog', () => {
     expect(sent.messages[0].content).toContain('src/a.ts')
     expect(sent.messages[0].content).toContain('old.txt')
     expect(sent.system).toContain('Bahasa Indonesia')
+    mockFetch({ content: [{ type: 'text', text: 'x' }] })
+    await generateChangelog({ ...base, provider: 'anthropic', language: 'en' }, digest)
+    expect(JSON.parse((fetch as any).mock.calls[0][1].body).system).toContain('ENTIRE message (subject and bullets) in English')
   })
   it('OpenAI-compatible: bearer + choices', async () => {
     mockFetch({ choices: [{ message: { content: 'fix: z' } }] })

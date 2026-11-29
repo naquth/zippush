@@ -48,7 +48,7 @@ function systemPrompt(lang: AiLanguage): string {
   const bahasa = lang === 'id' ? 'Bahasa Indonesia' : 'English'
   return [
     'You write git commit messages that double as a short changelog entry.',
-    `Write in ${bahasa}.`,
+    `Write the ENTIRE message (subject and bullets) in ${bahasa}, regardless of the language of the file names or content.`,
     'Format: first line is a subject of at most 72 characters in imperative mood, optionally prefixed with a conventional type (feat, fix, docs, refactor, chore, style, test).',
     'Then a blank line and 2-6 bullet points ("- ") describing the notable changes, grouped logically. Mention file names only when helpful.',
     'Base everything strictly on the data given. Never invent features. No markdown fences, no preamble, no closing remarks. Output the commit message only.',

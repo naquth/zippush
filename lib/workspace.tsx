@@ -38,7 +38,7 @@ export const defaultConfig: PushConfig = {
   aiProvider: "anthropic",
   aiModel: "",
   aiKey: "",
-  aiLanguage: "id",
+  aiLanguage: "en",
   aiSnippets: false,
 }
 
