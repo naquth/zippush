@@ -103,32 +103,52 @@ export function cleanMessage(raw: string): string {
   return lines.join('\n').slice(0, 1800).trim()
 }
 
-export async function generateChangelog(s: AiSettings, d: ChangeDigest): Promise<string> {
+async function request(s: AiSettings, d: ChangeDigest): Promise<{ text: string; finish: string }> {
   const model = s.model.trim() || PROVIDERS[s.provider].defaultModel
   const sys = systemPrompt(s.language)
   const usr = userPrompt(d)
   let text = ''
+  let finish = ''
 
   if (s.provider === 'anthropic') {
     const r = await post('https://api.anthropic.com/v1/messages', {
       'x-api-key': s.apiKey,
       'anthropic-version': '2023-06-01',
       'anthropic-dangerous-direct-browser-access': 'true',
-    }, { model, max_tokens: 500, system: sys, messages: [{ role: 'user', content: usr }] })
+    }, { model, max_tokens: 1200, system: sys, messages: [{ role: 'user', content: usr }] })
     text = (r.content ?? []).map((b: { text?: string }) => b.text ?? '').join('')
   } else if (s.provider === 'gemini') {
     const r = await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       { 'x-goog-api-key': s.apiKey },
-      { systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: usr }] }], generationConfig: { maxOutputTokens: 500, temperature: 0.3 } })
+      { systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: usr }] }], generationConfig: { maxOutputTokens: 2000, temperature: 0.3 } })
     text = (r.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join('')
   } else {
     const base = { openai: 'https://api.openai.com/v1', groq: 'https://api.groq.com/openai/v1', openrouter: 'https://openrouter.ai/api/v1' }[s.provider]
     const r = await post(`${base}/chat/completions`, { authorization: `Bearer ${s.apiKey}` },
-      { model, max_tokens: 500, temperature: 0.3, messages: [{ role: 'system', content: sys }, { role: 'user', content: usr }] })
-    text = r.choices?.[0]?.message?.content ?? ''
+      { model, max_tokens: 2000, temperature: 0.3, messages: [{ role: 'system', content: sys }, { role: 'user', content: usr }] })
+    const c = r.choices?.[0]?.message?.content
+    // sebagian model mengirim content berupa array bagian-bagian teks
+    text = Array.isArray(c) ? c.map((x: { text?: string }) => x?.text ?? '').join('') : typeof c === 'string' ? c : ''
+    finish = r.choices?.[0]?.finish_reason ?? ''
   }
 
-  const msg = cleanMessage(text)
-  if (!msg) throw new Error('AI mengembalikan pesan kosong')
-  return msg
+  return { text, finish }
+}
+
+/** Satu kali panggilan; model "berpikir" bisa menghabiskan token sebelum menulis jawaban → kosong. */
+async function callOnce(s: AiSettings, d: ChangeDigest): Promise<{ text: string; finish: string }> {
+  return request(s, d)
+}
+
+export async function generateChangelog(s: AiSettings, d: ChangeDigest): Promise<string> {
+  // OpenRouter "free" memilih model acak: kalau satu menjawab kosong, coba lagi (bisa dapat model lain).
+  const attempts = s.provider === 'openrouter' ? 3 : 2
+  let finish = ''
+  for (let i = 0; i < attempts; i++) {
+    const r = await callOnce(s, d)
+    const msg = cleanMessage(r.text)
+    if (msg) return msg
+    finish = r.finish
+  }
+  throw new Error(`AI mengembalikan pesan kosong${finish ? ` (alasan berhenti: ${finish})` : ''} — coba model lain di Pengaturan`)
 }

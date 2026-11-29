@@ -75,6 +75,21 @@ describe('generateChangelog', () => {
   })
 })
 
+describe('balasan kosong', () => {
+  it('OpenRouter mencoba ulang sampai dapat isi', async () => {
+    const f = vi.fn()
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '' }, finish_reason: 'length' }] }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: [{ text: 'feat: ok' }] } }] }) })
+    vi.stubGlobal('fetch', f)
+    expect(await generateChangelog({ ...base, provider: 'openrouter' }, digest)).toBe('feat: ok')
+    expect(f).toHaveBeenCalledTimes(2)
+  })
+  it('tetap kosong → galat menyebut alasan berhenti', async () => {
+    mockFetch({ choices: [{ message: { content: null }, finish_reason: 'length' }] })
+    await expect(generateChangelog({ ...base, provider: 'openrouter' }, digest)).rejects.toThrow(/length/)
+  })
+})
+
 describe('OpenRouter', () => {
   it('tanpa model → router model gratis', async () => {
     mockFetch({ choices: [{ message: { content: 'chore: x' } }] })
