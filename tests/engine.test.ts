@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { createHash, randomBytes } from 'node:crypto'
 import { FakeGitHub } from './fakeGithub'
-import { runPush, runDelete } from '../lib/zippush/engine'
-import { prepareEntries, normalizePath, normalizeFolder, formatCommitMessage } from '../lib/zippush/paths'
-import { gitBlobSha, toBase64, tryDecodeText } from '../lib/zippush/encoding'
-import { GitHubClient, encodePath } from '../lib/zippush/github'
-import type { ExtractedFile } from '../lib/zippush/types'
+import { runPush, runDelete } from '../src/lib/zippush/engine'
+import { prepareEntries, normalizePath, normalizeFolder, formatCommitMessage } from '../src/lib/zippush/paths'
+import { gitBlobSha, toBase64, tryDecodeText } from '../src/lib/zippush/encoding'
+import { GitHubClient, encodePath } from '../src/lib/zippush/github'
+import type { ExtractedFile } from '../src/lib/zippush/types'
 
 const enc = (s: string) => new TextEncoder().encode(s)
 const f = (path: string, c: string | Uint8Array, executable = false): ExtractedFile =>

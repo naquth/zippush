@@ -43,17 +43,19 @@ Aktifkan di **Pengaturan → Changelog AI**: setiap unggahan, pesan commit disus
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm run build && npm start
-npm test           # 33 tes engine (GitHub palsu in-memory)
+npm run build      # hasil statis di dist/
+npm run preview    # uji build produksi
+npm test           # 33 tes engine + 16 tes AI + uji render aplikasi
 npm run typecheck && npm run lint
 ```
-Deploy: Vercel/Netlify/hosting Node apa pun. Header keamanan & CSP aktif di produksi (`next.config.mjs`).
+Stack: **Vite + React + TypeScript + Tailwind** (SPA statis, tanpa server). Deploy: folder `dist/` ke hosting statis mana pun — Cloudflare Pages, Netlify, GitHub Pages, atau Vercel.
+Header keamanan & CSP ada di `public/_headers` (Cloudflare Pages/Netlify) dan `vercel.json` (Vercel). Di GitHub Pages header tidak bisa diatur; pindahkan CSP ke tag `<meta http-equiv>` di `index.html`.
 
 ### Uji end-to-end (opsional)
 `e2e/` berisi skrip Playwright (Python) + GitHub palsu yang menjalankan seluruh alur UI di build produksi:
 ```bash
 pip install playwright && playwright install chromium
-npm run build && npm start -- -p 3100 &
+npm run build && npm run preview -- --port 3100 &
 python3 e2e/e2e.py
 ```
 

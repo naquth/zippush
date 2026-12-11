@@ -1,0 +1,16 @@
+
+import { Moon, Sun } from "lucide-react"
+import { useTheme } from "@/components/theme-provider"
+import { Button } from "@/components/ui/button"
+
+export function ThemeToggle() {
+  const { resolvedTheme, setTheme } = useTheme()
+  const next = resolvedTheme === "dark" ? "light" : "dark"
+  return (
+    <Button variant="ghost" size="icon" onClick={() => setTheme(next)}>
+      <Sun className="h-[18px] w-[18px] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+      <Moon className="absolute h-[18px] w-[18px] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+      <span className="sr-only">Ganti tema</span>
+    </Button>
+  )
+}

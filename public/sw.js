@@ -1,9 +1,9 @@
 // Service worker Naquth. Strategi per jenis permintaan:
 //   dokumen   → jaringan dulu, salinan lokal hanya saat offline
-//   _next/static (nama ber-hash) → cache dulu
+//   assets/ (nama ber-hash dari Vite) → cache dulu
 //   aset lain → tampilkan cache, segarkan di belakang layar
 // Permintaan non-GET dan lintas-origin (GitHub, penyedia AI) tidak pernah disentuh.
-const CACHE = "naquth-v3"
+const CACHE = "naquth-v4"
 const PRECACHE = ["/", "/manifest.json", "/icons/icon-192.png"]
 
 const remember = async (key, res) => {
@@ -45,6 +45,6 @@ self.addEventListener("fetch", (e) => {
   const { request } = e
   const url = new URL(request.url)
   if (request.method !== "GET" || url.origin !== self.location.origin) return
-  const kind = request.mode === "navigate" ? "document" : url.pathname.startsWith("/_next/static/") ? "immutable" : "revalidate"
+  const kind = request.mode === "navigate" ? "document" : url.pathname.startsWith("/assets/") ? "immutable" : "revalidate"
   e.respondWith(strategies[kind](request))
 })

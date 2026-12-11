@@ -1,6 +1,6 @@
-import type { GitHubApi, RemoteBlob } from '../lib/zippush/github'
-import type { TreeItem } from '../lib/zippush/types'
-import { gitBlobSha } from '../lib/zippush/encoding'
+import type { GitHubApi, RemoteBlob } from '../src/lib/zippush/github'
+import type { TreeItem } from '../src/lib/zippush/types'
+import { gitBlobSha } from '../src/lib/zippush/encoding'
 
 type Tree = Map<string, RemoteBlob>
 

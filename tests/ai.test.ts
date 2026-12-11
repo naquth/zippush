@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { FakeGitHub } from './fakeGithub'
-import { runPush } from '../lib/zippush/engine'
-import { prepareEntries } from '../lib/zippush/paths'
-import { generateChangelog, cleanMessage, buildSnippets, clearModelCache, type ChangeDigest } from '../lib/zippush/ai'
+import { runPush } from '../src/lib/zippush/engine'
+import { prepareEntries } from '../src/lib/zippush/paths'
+import { generateChangelog, cleanMessage, buildSnippets, clearModelCache, type ChangeDigest } from '../src/lib/zippush/ai'
 
 const digest: ChangeDigest = {
   repo: 'naquth/demo', branch: 'main',
