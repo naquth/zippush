@@ -21,7 +21,7 @@ function ConnectionCard({ onConnect }: { onConnect: () => void }) {
   const { config, user, userError, owner, isConfigured } = useWorkspace()
   if (!config.token) {
     return (
-      <button onClick={onConnect} className="w-full rounded-2xl border border-dashed border-brand bg-primary/5 p-3 text-left transition hover:bg-primary/10">
+      <button onClick={onConnect} className="w-full rounded-2xl border border-dashed border-primary/50 bg-accent p-3 text-left transition-colors hover:bg-accent/70">
         <p className="flex items-center gap-2 text-sm font-bold"><span className="h-2 w-2 rounded-full bg-warn" /> Belum terhubung</p>
         <p className="mt-0.5 text-xs text-muted-foreground">Ketuk untuk menambahkan token GitHub.</p>
       </button>
@@ -29,15 +29,15 @@ function ConnectionCard({ onConnect }: { onConnect: () => void }) {
   }
   if (userError) {
     return (
-      <button onClick={onConnect} className="w-full rounded-2xl border border-destructive/50 bg-destructive/10 p-3 text-left">
+      <button onClick={onConnect} className="w-full rounded-2xl bg-del-bg p-3 text-left">
         <p className="flex items-center gap-2 text-sm font-bold"><span className="h-2 w-2 rounded-full bg-destructive" /> Token bermasalah</p>
         <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{userError}</p>
       </button>
     )
   }
   return (
-    <div className="flex items-center gap-3 rounded-2xl border bg-secondary/50 p-3">
-      <Avatar className="h-10 w-10 ring-2 ring-primary/60">
+    <div className="flex items-center gap-3 rounded-2xl bg-secondary p-3">
+      <Avatar className="h-10 w-10">
         <AvatarImage src={user?.avatar_url} alt={user?.login ?? ""} />
         <AvatarFallback>{(user?.login ?? "?").slice(0, 2).toUpperCase()}</AvatarFallback>
       </Avatar>
@@ -75,11 +75,11 @@ export function AppShell({ views }: { views: Record<ViewId, ReactNode> }) {
 
   return (
     <ShellContext.Provider value={{ view, setView }}>
-      <div className="brand-aura relative min-h-dvh">
+      <div className="relative min-h-dvh">
         {/* ───── rail desktop ───── */}
-        <aside className="fixed inset-y-0 left-0 z-30 hidden w-[272px] flex-col border-r bg-card/70 p-5 backdrop-blur-xl lg:flex">
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-[272px] flex-col bg-card p-5 lg:flex">
           <div className="px-1 pt-1"><Logo height={30} /></div>
-          <nav role="tablist" aria-orientation="vertical" aria-label="Menu utama" className="mt-9 flex flex-col gap-1.5">
+          <nav role="tablist" aria-orientation="vertical" aria-label="Menu utama" className="mt-9 flex flex-col gap-1">
             {NAV.map(({ id, label, hint, icon: Icon }) => {
               const on = view === id
               return (
@@ -87,17 +87,16 @@ export function AppShell({ views }: { views: Record<ViewId, ReactNode> }) {
                   key={id} role="tab" id={`rail-${id}`} aria-label={label} aria-selected={on} aria-controls={`panel-${id}`}
                   onClick={() => setView(id)}
                   className={cn(
-                    "group relative flex items-center gap-3 rounded-2xl px-3.5 py-3 text-left transition-colors",
-                    on ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                    "flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors",
+                    on ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                   )}
                 >
-                  {on && <span className="absolute -left-5 top-3 bottom-3 w-1 rounded-r-full bg-brand" />}
-                  <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors", on ? "bg-brand text-primary-foreground shadow-glow" : "bg-secondary")}>
+                  <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors", on ? "bg-primary text-primary-foreground" : "bg-secondary")}>
                     <Icon className="h-[18px] w-[18px]" />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-sm font-bold">{label}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{hint}</span>
+                    <span className="block text-sm font-semibold">{label}</span>
+                    <span className={cn("block truncate text-xs", on ? "text-accent-foreground/70" : "text-muted-foreground")}>{hint}</span>
                   </span>
                 </button>
               )
@@ -113,15 +112,15 @@ export function AppShell({ views }: { views: Record<ViewId, ReactNode> }) {
         </aside>
 
         {/* ───── top bar mobile ───── */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background/80 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl lg:hidden" style={{ boxSizing: "content-box" }}>
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between bg-background px-4 pt-[env(safe-area-inset-top)] lg:hidden" style={{ boxSizing: "content-box" }}>
           <Logo height={22} />
           <div className="flex items-center gap-0.5"><Guide /><ThemeToggle /></div>
         </header>
 
         {/* ───── konten ───── */}
         <main className="lg:pl-[272px]">
-          <div className="mx-auto max-w-3xl px-4 py-6 pb-32 sm:px-6 lg:py-10 lg:pb-14">
-            {config.token && <div className="mb-5 lg:hidden"><ConnectionCard onConnect={() => setView("settings")} /></div>}
+          <div className="mx-auto max-w-3xl px-4 pb-32 pt-2 sm:px-6 lg:py-10 lg:pb-14">
+            {config.token && <div className="mb-4 lg:hidden"><ConnectionCard onConnect={() => setView("settings")} /></div>}
             {NAV.map(({ id }) => (
               <section key={id} id={`panel-${id}`} role="tabpanel" aria-labelledby={`rail-${id}`} hidden={view !== id} className={view === id ? "animate-rise" : undefined}>
                 {views[id]}
@@ -130,20 +129,18 @@ export function AppShell({ views }: { views: Record<ViewId, ReactNode> }) {
           </div>
         </main>
 
-        {/* ───── bottom bar mobile ───── */}
-        <nav role="tablist" aria-label="Menu utama" className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 backdrop-blur-xl lg:hidden">
-          <div className="mx-auto grid max-w-md grid-cols-4 gap-1 px-2 py-1.5">
+        {/* ───── tab bar mobile: pil melayang ───── */}
+        <nav role="tablist" aria-label="Menu utama" className="pb-safe fixed inset-x-0 bottom-0 z-40 px-3 lg:hidden">
+          <div className="mx-auto mb-3 flex max-w-md gap-1 rounded-[22px] bg-card p-1 ring-1 ring-border">
             {NAV.map(({ id, label, icon: Icon }) => {
               const on = view === id
               return (
                 <button
                   key={id} role="tab" aria-label={label} aria-selected={on} aria-controls={`panel-${id}`}
                   onClick={() => setView(id)}
-                  className={cn("flex flex-col items-center gap-1 rounded-2xl py-1.5 text-[11px] font-bold transition-colors", on ? "text-foreground" : "text-muted-foreground")}
+                  className={cn("flex flex-1 flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[11px] font-medium transition-colors", on ? "bg-accent text-accent-foreground" : "text-muted-foreground")}
                 >
-                  <span className={cn("grid h-8 w-14 place-items-center rounded-full transition-all", on ? "bg-brand text-primary-foreground shadow-glow" : "")}>
-                    <Icon className="h-[18px] w-[18px]" />
-                  </span>
+                  <Icon className="h-[22px] w-[22px]" />
                   {label}
                 </button>
               )

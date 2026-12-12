@@ -23,7 +23,7 @@ function Section({ n, icon, title, desc, children }: { n: number; icon: ReactNod
         <div className="flex items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-secondary text-foreground">{icon}</span>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand">Langkah {n}</p>
+            <p className="text-xs font-medium text-primary">Langkah {n}</p>
             <h2 className="font-display text-lg font-bold leading-tight">{title}</h2>
             <p className="text-sm text-muted-foreground">{desc}</p>
           </div>
@@ -268,7 +268,7 @@ export function Preferences() {
         </Section>
       </div>
 
-      <div className="sticky bottom-24 z-20 mt-5 flex justify-end rounded-3xl border bg-card/90 p-2 shadow-2xl backdrop-blur-xl lg:bottom-6">
+      <div className="sticky bottom-24 z-20 mt-5 flex justify-end rounded-[28px] bg-card p-2 lg:bottom-6">
         <Button onClick={handleSave} className="w-full sm:w-auto sm:px-10"><Save className="h-4 w-4" /> Simpan</Button>
       </div>
     </div>

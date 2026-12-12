@@ -4,10 +4,8 @@
 
 Push **ZIP, folder, atau file** ke GitHub dalam **satu commit** — langsung dari browser, tanpa terminal, tanpa server.
 
-<p align="center"><img src="docs/desktop.png" alt="Naquth desktop" width="640"> <img src="docs/mobile.png" alt="Naquth mobile" width="190"></p>
-
 ## Desain
-Identitas **monokrom**: hitam tinta dengan aksen putih (mode terang "Paper": krem hangat dengan aksen tinta), selaras dengan logo putih NAQUTH. Rail navigasi di desktop, *bottom bar* ramah jempol di HP; layar Unggah berbentuk alur 3 langkah (Sumber → Tinjau → Luncurkan) dengan pohon file per-folder, cincin progres, konsol bergaya terminal, dan peta aktivitas 36 minggu. Font self-hosted (Sora, Plus Jakarta Sans, JetBrains Mono) — tanpa request ke pihak ketiga.
+Gaya **native lembut dengan inti diff**: kanvas abu kebiruan, kartu putih berbentuk grup inset, aksen **biru ultramarin**, judul besar, tombol aksi pil 56px, dan tab bar melayang di HP (rail kiri di desktop). Layar Unggah mengalir dari Sumber → Tujuan → Antrean → Tinjau → Luncurkan; ringkasan perubahan tampil sebagai bar proporsi diffstat, pil jumlah, dan daftar file dengan glyph `+` baru / `~` diubah / `−` dihapus (hijau, kuning, merah). Mode gelap memakai palet grafit kebiruan yang sama. Font self-hosted: Figtree (UI) dan Geist Mono (path dan kode) — tanpa request ke pihak ketiga.
 
 ## Kenapa cepat & tidak timeout
 

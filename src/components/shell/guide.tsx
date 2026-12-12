@@ -29,7 +29,7 @@ export function Guide() {
             </li>
           ))}
         </ol>
-        <p className="rounded-2xl border border-brand bg-primary/5 p-3 text-xs">
+        <p className="rounded-2xl bg-accent p-3 text-xs text-accent-foreground">
           <b>Privasi:</b> tidak ada server Naquth. Semua proses terjadi di browser Anda dan langsung ke <code className="font-mono">api.github.com</code>. Token hanya tersimpan di perangkat jika Anda mengaktifkan &quot;Ingat token&quot;.
         </p>
       </DialogContent>

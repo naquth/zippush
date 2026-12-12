@@ -3,65 +3,68 @@
 @tailwind utilities;
 
 @layer base {
-  /* ───────── PAPER (terang): krem hangat, aksen tinta ───────── */
+  /* ───────── Terang: kanvas abu kebiruan, kartu putih, aksen biru ultramarin ───────── */
   :root {
-    --background: #f6f3ed;
-    --foreground: #17140f;
+    --background: #f2f3f8;
+    --foreground: #14161f;
     --card: #ffffff;
-    --card-foreground: #17140f;
+    --card-foreground: #14161f;
     --popover: #ffffff;
-    --popover-foreground: #17140f;
-    --primary: #17140f;
-    --primary-foreground: #f6f3ed;
-    --secondary: #efeae0;
-    --secondary-foreground: #17140f;
-    --muted: #ece7dc;
-    --muted-foreground: #6b655a;
-    --accent: #f0ebe1;
-    --accent-foreground: #17140f;
-    --destructive: #e5354f;
+    --popover-foreground: #14161f;
+    --primary: #3355ff;
+    --primary-foreground: #ffffff;
+    --secondary: #eef0f5;
+    --secondary-foreground: #14161f;
+    --muted: #eef0f5;
+    --muted-foreground: #6a6f80;
+    --accent: #e8ecff;
+    --accent-foreground: #2640d6;
+    --destructive: #cf222e;
     --destructive-foreground: #ffffff;
-    --border: #e3ddd0;
-    --input: #d8d1c2;
-    --ring: #17140f;
-    --success: #0f9d63;
-    --warn: #b7791f;
-    --info: #1d78c4;
-    --brand-from: #2b2721;
-    --brand-to: #0d0b08;
-    --aura-a: rgba(23, 20, 15, 0.06);
-    --aura-b: rgba(23, 20, 15, 0.035);
+    --border: #e3e5ec;
+    --input: #d5d8e3;
+    --ring: #3355ff;
+    --success: #1a7f4b;
+    --warn: #9a6700;
+    --info: #3355ff;
+    --brand-from: #3355ff;
+    --brand-to: #3355ff;
+    /* warna diff: hijau = baru, kuning = diubah, merah = dihapus */
+    --add: #1a7f4b; --add-bg: #e6f4ea; --add-bar: #1a7f4b;
+    --mod: #9a6700; --mod-bg: #fff4d6; --mod-bar: #d4a72c;
+    --del: #cf222e; --del-bg: #ffebe9; --del-bar: #cf222e;
     --radius: 1rem;
     color-scheme: light;
   }
-  /* ───────── INK (gelap): hitam tinta, aksen putih ───────── */
+  /* ───────── Gelap: grafit kebiruan, biru lebih terang agar kontras ───────── */
   .dark {
-    --background: #0a0a0c;
-    --foreground: #f3efe8;
-    --card: #121215;
-    --card-foreground: #f3efe8;
-    --popover: #16161a;
-    --popover-foreground: #f3efe8;
-    --primary: #f4f2ee;
-    --primary-foreground: #0a0a0c;
-    --secondary: #1b1b20;
-    --secondary-foreground: #f3efe8;
-    --muted: #17171b;
-    --muted-foreground: #a09b91;
-    --accent: #1f1f25;
-    --accent-foreground: #f3efe8;
-    --destructive: #ff5470;
-    --destructive-foreground: #ffffff;
-    --border: #26262d;
-    --input: #31313a;
-    --ring: #f4f2ee;
-    --success: #3ddc97;
-    --warn: #ffc24b;
-    --info: #6cb8ff;
-    --brand-from: #ffffff;
-    --brand-to: #c9c5bc;
-    --aura-a: rgba(255, 255, 255, 0.075);
-    --aura-b: rgba(255, 255, 255, 0.04);
+    --background: #0e1017;
+    --foreground: #eceef5;
+    --card: #171a24;
+    --card-foreground: #eceef5;
+    --popover: #1c2030;
+    --popover-foreground: #eceef5;
+    --primary: #5b76ff;
+    --primary-foreground: #ffffff;
+    --secondary: #1f2330;
+    --secondary-foreground: #eceef5;
+    --muted: #1f2330;
+    --muted-foreground: #9aa0b4;
+    --accent: #1e2547;
+    --accent-foreground: #a9b8ff;
+    --destructive: #ff6b76;
+    --destructive-foreground: #14161f;
+    --border: #272b3a;
+    --input: #343950;
+    --ring: #5b76ff;
+    --success: #4cd18a;
+    --warn: #e5b567;
+    --info: #7f95ff;
+    --brand-from: #5b76ff;
+    --brand-to: #5b76ff;
+    --add: #4cd18a; --add-bg: #12301f; --add-bar: #3fb878;
+    --mod: #e5b567; --mod-bg: #3a2e10; --mod-bar: #c99a3d;
+    --del: #ff6b76; --del-bg: #3d1519; --del-bar: #e5535f;
     color-scheme: dark;
   }
 
@@ -72,31 +75,17 @@
     min-height: 100dvh;
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
-    font-feature-settings: "cv11", "ss01";
   }
   h1, h2, h3 { @apply font-display tracking-tight; }
-  ::selection { background: color-mix(in srgb, var(--foreground) 24%, transparent); }
+  ::selection { background: color-mix(in srgb, var(--primary) 28%, transparent); }
   :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 }
 
 @layer utilities {
-  .bg-brand { background-image: linear-gradient(135deg, var(--brand-from), var(--brand-to)); }
-  .text-brand {
-    background-image: linear-gradient(135deg, var(--brand-from), var(--brand-to));
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
-  .border-brand { border-color: color-mix(in srgb, var(--brand-from) 55%, transparent); }
-  /* cahaya lembut netral di sudut halaman */
-  .brand-aura {
-    background:
-      radial-gradient(60rem 28rem at 8% -8%, var(--aura-a), transparent 60%),
-      radial-gradient(44rem 24rem at 100% 0%, var(--aura-b), transparent 62%);
-  }
-  /* butiran halus agar permukaan tidak "datar plastik" */
-  .grain::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .05; mix-blend-mode: overlay;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  }
+  /* aksen kini warna solid (tanpa gradien) */
+  .bg-brand { background-color: var(--primary); }
+  .text-brand { color: var(--primary); }
+  .border-brand { border-color: var(--primary); }
   .scroll-thin { scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
   .scroll-thin::-webkit-scrollbar { width: 8px; height: 8px; }
   .scroll-thin::-webkit-scrollbar-thumb { background: var(--input); border-radius: 999px; }

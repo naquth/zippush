@@ -44,19 +44,19 @@ export function FileTree({ files, onRemove, disabled }: { files: TreeFile[]; onR
     })
 
   const row = (f: TreeFile, indent: boolean) => (
-    <div key={f.id} className={cn("group flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 hover:bg-accent/70", indent && "ml-5")}>
+    <div key={f.id} className={cn("group flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 hover:bg-secondary", indent && "ml-5")}>
       {iconFor(f.path)}
-      <span className="min-w-0 flex-1 truncate font-mono text-[13px]">{f.path}</span>
+      <span className="min-w-0 flex-1 truncate font-mono text-xs">{f.path}</span>
       {f.size > 0 && <span className="shrink-0 text-xs text-muted-foreground">{fmt(f.size)}</span>}
       <button
         type="button" disabled={disabled} aria-label={`Hapus ${f.path} dari antrean`} onClick={() => onRemove([f.id])}
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground opacity-60 transition hover:bg-destructive/15 hover:text-destructive hover:opacity-100 disabled:pointer-events-none"
+        className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground opacity-60 transition hover:bg-del-bg hover:text-del hover:opacity-100 disabled:pointer-events-none"
       ><X className="h-3.5 w-3.5" /></button>
     </div>
   )
 
   return (
-    <div className="scroll-thin max-h-72 overflow-y-auto rounded-2xl border bg-background/50 p-1.5">
+    <div className="scroll-thin max-h-72 overflow-y-auto">
       {groups.map(([key, list]) => {
         if (key === "") return <div key="root">{list.slice(0, PER_GROUP).map((f) => row(f, false))}{list.length > PER_GROUP && <p className="px-3 py-1.5 text-xs text-muted-foreground">…dan {list.length - PER_GROUP} berkas lain di root</p>}</div>
         const open = isOpen(key)
@@ -64,17 +64,17 @@ export function FileTree({ files, onRemove, disabled }: { files: TreeFile[]; onR
         return (
           <div key={key}>
             <div className="flex items-center gap-1">
-              <button type="button" onClick={() => toggle(key)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2.5 py-2 text-left hover:bg-accent/70">
+              <button type="button" onClick={() => toggle(key)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2.5 py-2 text-left hover:bg-secondary">
                 <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
                 <Folder className="h-4 w-4 shrink-0 text-primary" />
-                <span className="min-w-0 truncate text-sm font-bold">{key}/</span>
+                <span className="min-w-0 truncate text-sm font-medium">{key}/</span>
                 <span className="ml-auto shrink-0 text-xs text-muted-foreground">{list.length} file{size > 0 ? ` · ${fmt(size)}` : ""}</span>
               </button>
               <button type="button" disabled={disabled} aria-label={`Hapus folder ${key} dari antrean`} onClick={() => onRemove(list.map((f) => f.id))}
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground opacity-60 transition hover:bg-destructive/15 hover:text-destructive hover:opacity-100 disabled:pointer-events-none"><X className="h-3.5 w-3.5" /></button>
+                className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground opacity-60 transition hover:bg-del-bg hover:text-del hover:opacity-100 disabled:pointer-events-none"><X className="h-3.5 w-3.5" /></button>
             </div>
             {open && (
-              <div className="border-l border-dashed border-border ml-[18px]">
+              <div className="ml-[18px] border-l border-border">
                 {list.slice(0, PER_GROUP).map((f) => row(f, false))}
                 {list.length > PER_GROUP && <p className="px-3 py-1.5 text-xs text-muted-foreground">…dan {list.length - PER_GROUP} berkas lain</p>}
               </div>

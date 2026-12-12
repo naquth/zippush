@@ -2,11 +2,11 @@
 import { useState, useRef, useCallback, useMemo } from "react"
 import { useDropzone } from "react-dropzone"
 import { toast } from "sonner"
-import { CloudUpload, FolderUp, FileArchive, Eye, Rocket, ExternalLink, CheckCircle2, AlertTriangle, Check, GitBranch, ChevronDown, Layers, Eraser, Plus, Minus, Equal, Pencil } from "lucide-react"
+import { CloudUpload, FolderUp, FileArchive, ExternalLink, CheckCircle2, AlertTriangle, ChevronDown, ChevronRight, Plus } from "lucide-react"
 import { useWorkspace } from "@/lib/workspace"
 import { useShell } from "@/components/shell/shell-context"
-import { ViewHeader, Eyebrow } from "@/components/shell/view-header"
-import { Card, CardContent } from "@/components/ui/card"
+import { ViewHeader } from "@/components/shell/view-header"
+import { Group, Row, RowButton } from "@/components/ui/group"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FileTree } from "@/components/dashboard/file-tree"
 import { ProgressRing } from "@/components/dashboard/progress-ring"
 import { RunConsole, type LogLine } from "@/components/dashboard/run-console"
+import { DiffSummary } from "@/components/dashboard/diff-summary"
 import { ActivityHeatmap } from "@/components/dashboard/activity-heatmap"
 import { CreateRepoDialog } from "@/components/dashboard/create-repo-dialog"
 import { GitHubClient } from "@/lib/zippush/github"
@@ -203,49 +204,72 @@ export function PushPanel() {
   }
   const ch = outcome?.result.changes
   const sm = outcome?.result.summary
-  const stage = queue.length === 0 ? (outcome && !outcome.dryRun ? 3 : 0) : outcome?.dryRun ? 2 : 1
   const changeCount = ch ? ch.added.length + ch.modified.length + ch.deleted.length : 0
   const phase = logs.length ? logs[logs.length - 1].msg : "Menyiapkan…"
-
-  const Step = ({ i, label }: { i: number; label: string }) => {
-    const done = stage > i
-    const on = stage === i
-    return (
-      <li className="flex items-center gap-2">
-        <span className={cn("grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold transition-colors",
-          done ? "bg-brand text-primary-foreground" : on ? "border-2 border-primary text-foreground" : "border border-input text-muted-foreground")}>
-          {done ? <Check className="h-3.5 w-3.5" /> : i + 1}
-        </span>
-        <span className={cn("text-xs font-bold", on || done ? "text-foreground" : "text-muted-foreground")}>{label}</span>
-      </li>
-    )
-  }
+  const reviewed = !!outcome?.dryRun && changeCount > 0
+  const ctaLabel = reviewed ? `Luncurkan ${changeCount} perubahan` : `Unggah ${queue.length} file`
+  const inlineSelect = "h-auto w-auto max-w-full justify-end gap-1 border-0 bg-transparent p-0 text-sm text-muted-foreground focus:ring-0 focus-visible:ring-2"
+  const clearQueue = () => { setQueue([]); setOutcome(null); setError(null) }
 
   return (
-    <div className="space-y-5">
-      <ViewHeader eyebrow="Kirim" title="Unggah ke GitHub" subtitle="Seret file, folder, atau ZIP. Satu klik, satu commit — hanya yang berubah yang dikirim." />
+    <div className="space-y-3">
+      <ViewHeader title="Unggah" subtitle="Satu klik, satu commit. Hanya file yang berubah yang dikirim." />
 
-      <ol className="flex items-center gap-3 overflow-x-auto" aria-label="Langkah">
-        <Step i={0} label="Sumber" /><span className="h-px min-w-4 flex-1 bg-border" />
-        <Step i={1} label="Tinjau" /><span className="h-px min-w-4 flex-1 bg-border" />
-        <Step i={2} label="Luncurkan" />
-      </ol>
+      {/* ───── sumber ───── */}
+      <div
+        {...getRootProps()}
+        className={cn(
+          "cursor-pointer rounded-[20px] border-[1.5px] border-dashed transition-colors",
+          isDragActive ? "border-primary bg-accent" : "border-primary/40 bg-accent/60 hover:bg-accent",
+          queue.length ? "p-3.5" : "px-6 py-10 text-center sm:py-14"
+        )}
+      >
+        <input {...getInputProps()} />
+        {queue.length === 0 ? (
+          <>
+            <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-card text-primary"><CloudUpload className="h-7 w-7" strokeWidth={1.75} aria-hidden /></span>
+            <p className="text-lg font-medium">{isDragActive ? "Lepaskan untuk menambahkan" : "Lepas file, folder, atau ZIP di sini"}</p>
+            <p className="mt-1 text-sm text-muted-foreground">atau ketuk untuk memilih berkas</p>
+          </>
+        ) : (
+          <div className="flex items-center gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-card text-primary"><FileArchive className="h-6 w-6" aria-hidden /></span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-base font-medium">{queue.length} file siap</p>
+              <p className="truncate text-sm text-muted-foreground">{totalSize > 0 ? `${fmt(totalSize)} · ` : ""}{isDragActive ? "lepaskan untuk menambah" : "seret lagi untuk menambah"}</p>
+            </div>
+            <button type="button" disabled={running} onClick={(e) => { e.stopPropagation(); clearQueue() }} className="px-1 text-sm font-medium text-primary disabled:opacity-50">Ganti</button>
+          </div>
+        )}
+      </div>
+
+      <input type="file" ref={folderRef} className="hidden" multiple onChange={onFolder} {...({ webkitdirectory: "true", directory: "true" } as Record<string, string>)} />
+      <input type="file" ref={zipRef} className="hidden" accept=".zip,application/zip" onChange={onZip} />
+      <Group>
+        <RowButton onClick={() => folderRef.current?.click()} disabled={running}>
+          <FolderUp className="h-[18px] w-[18px] text-primary" aria-hidden /><span>Pilih folder</span><ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" aria-hidden />
+        </RowButton>
+        <RowButton onClick={() => zipRef.current?.click()} disabled={busy === "zip" || running}>
+          <FileArchive className="h-[18px] w-[18px] text-primary" aria-hidden /><span>{busy === "zip" ? "Membaca ZIP…" : "Ekstrak dan unggah ZIP"}</span><ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" aria-hidden />
+        </RowButton>
+        <Row className="py-2">
+          <label htmlFor="autozip" className="flex-1 cursor-pointer">Ekstrak otomatis file .zip yang di-drop</label>
+          <Switch id="autozip" checked={autoExtract} onCheckedChange={setAutoExtract} />
+        </Row>
+      </Group>
 
       {/* ───── tujuan ───── */}
       {!config.token ? (
-        <Card className="border-destructive/40 bg-destructive/5">
-          <CardContent className="flex flex-col items-start gap-3 pt-5 sm:flex-row sm:items-center sm:justify-between sm:pt-6">
-            <p className="text-sm">Masukkan token GitHub di tab <b>Pengaturan</b> sebelum mengunggah.</p>
-            <Button size="sm" onClick={() => setView("settings")}>Buka Pengaturan</Button>
-          </CardContent>
-        </Card>
+        <div className="flex flex-col items-start gap-3 rounded-2xl bg-accent p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-accent-foreground">Masukkan token GitHub di tab <b>Pengaturan</b> sebelum mengunggah.</p>
+          <Button size="sm" onClick={() => setView("settings")}>Buka Pengaturan</Button>
+        </div>
       ) : (
-        <Card>
-          <CardContent className="space-y-3 pt-5 sm:pt-6">
-            <Eyebrow>Tujuan</Eyebrow>
-            <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
-              <div className="grid gap-1.5">
-                <Label className="text-xs text-muted-foreground">Repositori tujuan</Label>
+        <>
+          <Group>
+            <Row>
+              <span>Repositori</span>
+              <div className="ml-auto min-w-0 max-w-[65%]">
                 <Select
                   value={config.repo ? `${owner}/${config.repo.trim()}` : ""}
                   onValueChange={(full) => {
@@ -254,27 +278,22 @@ export function PushPanel() {
                   }}
                   disabled={running || reposLoading || repositories.length === 0}
                 >
-                  <SelectTrigger aria-label="Repositori tujuan">
-                    <SelectValue placeholder={reposLoading ? "Memuat repositori…" : repositories.length ? "Pilih repositori" : "Tidak ada repositori"} />
+                  <SelectTrigger aria-label="Repositori tujuan" className={inlineSelect}>
+                    <SelectValue placeholder={reposLoading ? "Memuat…" : repositories.length ? "Pilih repositori" : "Tidak ada repositori"} />
                   </SelectTrigger>
                   <SelectContent>
                     {repositories.map((r) => (
-                      <SelectItem key={r.id} value={r.full_name}>{r.full_name}{r.private ? " 🔒" : ""}</SelectItem>
+                      <SelectItem key={r.id} value={r.full_name}>{r.full_name}{r.private ? " (privat)" : ""}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                <Button type="button" variant="secondary" size="sm" className="w-full" onClick={() => setCreateOpen(true)} disabled={running}>
-                  <Plus className="h-4 w-4" /> Buat repo baru
-                </Button>
               </div>
-              <div className="grid gap-1.5">
-                <Label className="text-xs text-muted-foreground">Branch</Label>
-                <Select
-                  value={config.branch}
-                  onValueChange={(b) => void setConfig({ ...config, branch: b })}
-                  disabled={running || !config.repo || branches.length === 0}
-                >
-                  <SelectTrigger aria-label="Branch"><SelectValue placeholder="Branch" /></SelectTrigger>
+            </Row>
+            <Row>
+              <span>Branch</span>
+              <div className="ml-auto min-w-0 max-w-[65%]">
+                <Select value={config.branch} onValueChange={(b) => void setConfig({ ...config, branch: b })} disabled={running || !config.repo || branches.length === 0}>
+                  <SelectTrigger aria-label="Branch" className={inlineSelect}><SelectValue placeholder="Branch" /></SelectTrigger>
                   <SelectContent>
                     {(branches.includes(config.branch) ? branches : [config.branch, ...branches]).filter(Boolean).map((b) => (
                       <SelectItem key={b} value={b}>{b}</SelectItem>
@@ -282,173 +301,111 @@ export function PushPanel() {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-            {isConfigured ? (
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                <GitBranch className="h-3.5 w-3.5" /> Unggah ke <code className="break-all rounded-md bg-secondary px-1.5 py-0.5 font-mono text-foreground">{target}</code>
-                <button type="button" onClick={() => setView("settings")} className="inline-flex items-center gap-1 text-foreground underline decoration-primary underline-offset-4"><Pencil className="h-3 w-3" /> folder &amp; pesan commit</button>
-              </p>
-            ) : (
-              <p className="text-xs font-semibold text-destructive">Pilih repositori tujuan terlebih dulu.</p>
-            )}
-          </CardContent>
-        </Card>
+            </Row>
+            <RowButton onClick={() => setCreateOpen(true)} disabled={running}>
+              <Plus className="h-[18px] w-[18px] text-primary" aria-hidden /><span className="text-primary">Buat repo baru</span>
+            </RowButton>
+            <RowButton onClick={() => setView("settings")}>
+              <span>Folder dan pesan commit</span>
+              <span className="ml-auto flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
+                <span className="truncate font-mono text-xs">{config.targetFolder.trim() || "/ (akar)"}</span><ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
+              </span>
+            </RowButton>
+          </Group>
+          {!isConfigured && <p className="px-1 text-xs text-destructive">Pilih repositori tujuan terlebih dulu.</p>}
+        </>
       )}
 
       <CreateRepoDialog open={createOpen} onOpenChange={setCreateOpen} />
 
-      {/* ───── landasan ───── */}
-      <div
-        {...getRootProps()}
-        className={cn(
-          "grain relative cursor-pointer overflow-hidden rounded-[2rem] border-2 border-dashed px-6 py-10 text-center transition-all duration-200 sm:py-14",
-          isDragActive ? "scale-[1.01] border-primary bg-primary/10 shadow-glow" : "border-input bg-card/60 hover:border-brand hover:bg-card"
-        )}
-      >
-        <input {...getInputProps()} />
-        <div className="relative mx-auto mb-5 grid h-24 w-24 place-items-center">
-          <span className={cn("absolute inset-0 rounded-full bg-brand opacity-20 blur-2xl", isDragActive && "animate-brand-pulse opacity-60")} />
-          <span className="relative grid h-20 w-20 place-items-center rounded-[1.6rem] border bg-card shadow-soft"><CloudUpload className={cn("h-9 w-9 transition-transform", isDragActive && "-translate-y-1 animate-bounce")} strokeWidth={1.75} aria-hidden /></span>
-        </div>
-        <p className="font-display text-lg font-bold sm:text-xl">{isDragActive ? "Lepaskan untuk menambahkan" : "Lepas file, folder, atau ZIP di sini"}</p>
-        <p className="mt-1 text-sm text-muted-foreground">atau ketuk area ini untuk memilih berkas</p>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-center gap-2.5">
-        <input type="file" ref={folderRef} className="hidden" multiple onChange={onFolder} {...({ webkitdirectory: "true", directory: "true" } as Record<string, string>)} />
-        <Button variant="secondary" size="sm" onClick={() => folderRef.current?.click()}><FolderUp className="h-4 w-4" /> Pilih Folder</Button>
-        <input type="file" ref={zipRef} className="hidden" accept=".zip,application/zip" onChange={onZip} />
-        <Button variant="secondary" size="sm" disabled={busy === "zip"} onClick={() => zipRef.current?.click()}>
-          <FileArchive className="h-4 w-4" /> {busy === "zip" ? "Membaca ZIP…" : "Ekstrak & Unggah ZIP"}
-        </Button>
-        <label htmlFor="autozip" className="flex cursor-pointer items-center gap-2 rounded-xl border bg-secondary/50 py-1 pl-3 pr-1.5 text-xs font-semibold text-muted-foreground">
-          Ekstrak otomatis file .zip yang di-drop
-          <Switch id="autozip" checked={autoExtract} onCheckedChange={setAutoExtract} className="h-6 w-10 [&>span]:h-5 [&>span]:w-5 [&>span]:data-[state=checked]:translate-x-4" />
-        </label>
-      </div>
-
-      {/* ───── antrean ───── */}
+      {/* ───── antrean dan opsi ───── */}
       {queue.length > 0 && (
-        <Card className="animate-rise">
-          <CardContent className="space-y-4 pt-5 sm:pt-6">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="font-display text-lg font-bold">Antrean Unggahan</h3>
-                <p className="text-sm text-muted-foreground">{queue.length} file{totalSize > 0 ? ` · ${fmt(totalSize)}` : ""}</p>
-              </div>
-              <Layers className="h-5 w-5 text-muted-foreground" />
+        <>
+          <Group className="animate-rise">
+            <div className="flex items-baseline justify-between gap-3 px-4 pt-3.5">
+              <span className="text-base font-medium">Antrean</span>
+              <span className="text-sm text-muted-foreground">{queue.length} file{totalSize > 0 ? ` · ${fmt(totalSize)}` : ""}</span>
             </div>
-
-            <FileTree files={queue} disabled={running} onRemove={(ids) => setQueue((p) => p.filter((x) => !ids.includes(x.id)))} />
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="flex items-start justify-between gap-3 rounded-2xl border bg-secondary/40 p-3.5">
-                <div className="space-y-0.5">
-                  <Label htmlFor="strip" className="text-sm">Buang folder pembungkus</Label>
-                  <p className="text-xs text-muted-foreground">Jika semua file ada di satu folder (mis. <code className="font-mono">proj/</code>), isinya dinaikkan ke root.</p>
-                </div>
-                <Switch id="strip" checked={autoStrip} onCheckedChange={setAutoStrip} disabled={running} />
-              </div>
-              <div className={cn("flex items-start justify-between gap-3 rounded-2xl border p-3.5 transition-colors", mirror ? "border-destructive/60 bg-destructive/10" : "bg-secondary/40")}>
-                <div className="space-y-0.5">
-                  <Label htmlFor="mirror" className="text-sm">Hapus file lama (mirror)</Label>
-                  <p className="text-xs text-muted-foreground">Hapus file di repo yang tidak ada di antrean{config.targetFolder.trim() ? " — hanya di dalam target folder" : " — seluruh repo"}.</p>
-                </div>
-                <Switch id="mirror" checked={mirror} onCheckedChange={setMirror} disabled={running} />
-              </div>
+            <div className="p-2">
+              <FileTree files={queue} disabled={running} onRemove={(ids) => setQueue((p) => p.filter((x) => !ids.includes(x.id)))} />
             </div>
-          </CardContent>
-        </Card>
+          </Group>
+          <Group>
+            <Row className="py-3">
+              <div className="min-w-0 flex-1">
+                <Label htmlFor="strip" className="text-[15px] font-normal">Buang folder pembungkus</Label>
+                <p className="mt-0.5 text-xs text-muted-foreground">Jika semua file ada di satu folder (mis. <code className="font-mono">proj/</code>), isinya dinaikkan ke root.</p>
+              </div>
+              <Switch id="strip" checked={autoStrip} onCheckedChange={setAutoStrip} disabled={running} />
+            </Row>
+            <Row className={cn("py-3 transition-colors", mirror && "bg-del-bg")}>
+              <div className="min-w-0 flex-1">
+                <Label htmlFor="mirror" className="text-[15px] font-normal">Hapus file lama (mirror)</Label>
+                <p className="mt-0.5 text-xs text-muted-foreground">Hapus file di repo yang tidak ada di antrean{config.targetFolder.trim() ? ", hanya di dalam target folder" : ", seluruh repo"}.</p>
+              </div>
+              <Switch id="mirror" checked={mirror} onCheckedChange={setMirror} disabled={running} />
+            </Row>
+          </Group>
+        </>
       )}
 
-      {/* ───── bilah aksi (menempel) ───── */}
-      {queue.length > 0 && (
-        <div className="sticky bottom-24 z-20 flex gap-2 rounded-3xl border bg-card/90 p-2 shadow-2xl backdrop-blur-xl lg:bottom-6">
-          <Button variant="ghost" aria-label="Bersihkan" className="shrink-0 px-3 sm:px-5" onClick={() => { setQueue([]); setOutcome(null); setError(null) }} disabled={running}><Eraser className="h-4 w-4" /><span className="hidden sm:inline">Bersihkan</span></Button>
-          <Button variant="secondary" className="min-w-0 flex-1 px-3" onClick={() => execute(true)} disabled={running || !isConfigured}><Eye className="h-4 w-4" /> Pratinjau</Button>
-          <Button className="min-w-0 flex-[1.4] px-3" onClick={startPush} disabled={running || !isConfigured}><Rocket className="h-4 w-4" /> {running ? "Meluncur…" : "Unggah"}</Button>
-        </div>
-      )}
-
-      {/* ───── berjalan / log ───── */}
-      {(running || logs.length > 0) && (
-        <Card className="animate-rise overflow-hidden">
-          {running && <div className="h-1 w-full animate-shimmer bg-[length:200%_100%]" style={{ backgroundImage: "linear-gradient(90deg, transparent, var(--brand-from), var(--brand-to), transparent)" }} />}
-          <CardContent className="space-y-4 pt-5 sm:pt-6">
-            {running && (
-              <div className="flex items-center gap-4">
-                <ProgressRing value={progress} />
-                <div className="min-w-0">
-                  <h3 className="font-display text-lg font-bold">Sedang meluncur…</h3>
-                  <p className="truncate text-sm text-muted-foreground">{phase}</p>
-                </div>
+      {/* ───── tinjauan diff / hasil ───── */}
+      {outcome && sm && ch && (
+        <div className="animate-rise space-y-3">
+          {!outcome.dryRun && (
+            <div className="flex items-center gap-3 rounded-[20px] bg-card p-4">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-add-bg text-add"><CheckCircle2 className="h-5 w-5" aria-hidden /></span>
+              <div className="min-w-0 flex-1">
+                <p className="text-base font-medium">{outcome.commitUrl ? "Selesai: 1 commit dibuat" : "Repo sudah sama dengan antrean"}</p>
+                <p className="text-sm text-muted-foreground">{sm.requests} request API untuk seluruh perubahan.</p>
               </div>
-            )}
-            <button type="button" onClick={() => setShowLog((v) => !v)} aria-expanded={showLog} className="flex w-full items-center justify-between rounded-xl px-1 text-sm font-bold">
-              <span>Log</span><ChevronDown className={cn("h-4 w-4 transition-transform", showLog && "rotate-180")} />
-            </button>
-            {showLog && <RunConsole logs={logs} />}
-          </CardContent>
-        </Card>
+              {outcome.commitUrl && (
+                <Button asChild variant="secondary" size="sm"><a href={outcome.commitUrl} target="_blank" rel="noreferrer noopener"><ExternalLink className="h-4 w-4" aria-hidden /> Lihat commit</a></Button>
+              )}
+            </div>
+          )}
+          <DiffSummary counts={sm} changes={ch} note={outcome.dryRun ? "Pratinjau: belum ada yang ditulis ke GitHub." : undefined} />
+        </div>
       )}
 
       {error && (
-        <Card className="animate-rise border-destructive/50 bg-destructive/10">
-          <CardContent className="flex items-start gap-3 pt-5 text-sm sm:pt-6">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
-            <div className="min-w-0">
-              <p className="font-bold">Gagal — antrean Anda tetap utuh, aman dicoba lagi.</p>
-              <p className="mt-1 break-words text-muted-foreground">{error}</p>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="animate-rise flex items-start gap-3 rounded-2xl bg-del-bg p-4 text-sm">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-del" aria-hidden />
+          <div className="min-w-0">
+            <p className="font-medium">Gagal. Antrean tetap utuh, aman dicoba lagi.</p>
+            <p className="mt-1 break-words text-muted-foreground">{error}</p>
+          </div>
+        </div>
       )}
 
-      {/* ───── hasil / pratinjau ───── */}
-      {outcome && sm && ch && (
-        <Card className={cn("animate-rise overflow-hidden", !outcome.dryRun && "border-success/40")}>
-          <div className={cn("h-1 w-full", outcome.dryRun ? "bg-brand" : "bg-success")} />
-          <CardContent className="space-y-4 pt-5 sm:pt-6">
-            <div className="flex items-start gap-3">
-              <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-2xl", outcome.dryRun ? "bg-primary/15 text-primary" : "bg-success/15 text-success")}>
-                {outcome.dryRun ? <Eye className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />}
-              </span>
+      {/* ───── log ───── */}
+      {(running || logs.length > 0) && (
+        <Group className="animate-rise">
+          <RowButton onClick={() => setShowLog((v) => !v)} aria-expanded={showLog}>
+            <span>Log</span><ChevronDown className={cn("ml-auto h-4 w-4 text-muted-foreground transition-transform", showLog && "rotate-180")} aria-hidden />
+          </RowButton>
+          {showLog && <div className="p-2"><RunConsole logs={logs} /></div>}
+        </Group>
+      )}
+
+      {/* ───── aksi (menempel di atas tab bar) ───── */}
+      {(queue.length > 0 || running) && (
+        <div className="sticky bottom-24 z-20 lg:bottom-6">
+          {running ? (
+            <div className="flex items-center gap-3.5 rounded-[28px] bg-card p-3.5 ring-1 ring-border" aria-live="polite">
+              <ProgressRing value={progress} />
               <div className="min-w-0">
-                <h3 className="font-display text-lg font-bold">{outcome.dryRun ? "Pratinjau perubahan" : outcome.commitUrl ? "Berhasil di-push" : "Sudah up to date"}</h3>
-                <p className="text-sm text-muted-foreground">{outcome.dryRun ? "Belum ada yang ditulis ke GitHub." : `${sm.requests} request API untuk seluruh perubahan.`}</p>
+                <p className="text-[15px] font-medium">Mengirim file…</p>
+                <p className="truncate text-sm text-muted-foreground">{phase}</p>
               </div>
             </div>
-
-            <p className="sr-only">+{sm.added} baru · ~{sm.modified} diubah · −{sm.deleted} dihapus · ={sm.unchanged} sama · {sm.requests} request API</p>
-            <div className="grid grid-cols-4 gap-2 text-center" aria-hidden>
-              {[
-                { l: "Baru", n: sm.added, c: "text-success", i: Plus },
-                { l: "Diubah", n: sm.modified, c: "text-warn", i: Pencil },
-                { l: "Dihapus", n: sm.deleted, c: "text-destructive", i: Minus },
-                { l: "Sama", n: sm.unchanged, c: "text-muted-foreground", i: Equal },
-              ].map(({ l, n, c, i: I }) => (
-                <div key={l} className="rounded-2xl border bg-secondary/40 px-1 py-3">
-                  <I className={cn("mx-auto mb-1 h-3.5 w-3.5", c)} />
-                  <p className={cn("font-display text-xl font-bold tabular-nums", n === 0 && "opacity-40")}>{n}</p>
-                  <p className="text-[11px] font-semibold text-muted-foreground">{l}</p>
-                </div>
-              ))}
+          ) : (
+            <div className="flex gap-2 rounded-[32px] bg-card p-1.5 ring-1 ring-border">
+              <Button variant="secondary" className="h-12 shrink-0 px-5" onClick={() => execute(true)} disabled={!isConfigured}>Pratinjau</Button>
+              <Button className="h-12 min-w-0 flex-1 px-4 text-[15px]" onClick={startPush} disabled={!isConfigured}>{ctaLabel}</Button>
             </div>
-
-            {outcome.dryRun && changeCount > 0 && (
-              <div className="scroll-thin max-h-52 space-y-0.5 overflow-y-auto rounded-2xl border bg-background/50 p-2 font-mono text-xs">
-                {[...ch.added.map((p) => ["+", p, "text-success"]), ...ch.modified.map((p) => ["~", p, "text-warn"]), ...ch.deleted.map((p) => ["−", p, "text-destructive"])]
-                  .slice(0, 200).map(([s, p, c]) => <div key={s + p} className={cn("flex gap-2 rounded-lg px-2 py-1", c)}><span className="w-3 shrink-0 font-bold">{s}</span><span className="min-w-0 break-all text-foreground">{p}</span></div>)}
-              </div>
-            )}
-            <div className="flex flex-col gap-2 sm:flex-row">
-              {outcome.dryRun && changeCount > 0 && <Button onClick={startPush} disabled={running}><Rocket className="h-4 w-4" /> Unggah sekarang</Button>}
-              {outcome.commitUrl && (
-                <Button asChild variant="secondary"><a href={outcome.commitUrl} target="_blank" rel="noreferrer noopener"><ExternalLink className="h-4 w-4" /> Lihat commit</a></Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+          )}
+        </div>
       )}
 
       <ActivityHeatmap />
@@ -464,12 +421,12 @@ export function PushPanel() {
             </DialogDescription>
           </DialogHeader>
           {confirmInfo && confirmInfo.deleted > confirmInfo.kept + confirmInfo.added + confirmInfo.modified && (
-            <div className="flex items-start gap-2 rounded-2xl border border-destructive/60 bg-destructive/10 p-3 text-sm">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+            <div className="flex items-start gap-2 rounded-2xl bg-del-bg p-3 text-sm">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-del" />
               <p>Antrean Anda ({queue.length} file) jauh lebih kecil dari isi repo — sebagian besar repo akan terhapus. Kalau Anda memilih sebuah <b>.zip</b>, pastikan ia diekstrak (bukan diunggah sebagai satu file).</p>
             </div>
           )}
-          <div className="scroll-thin max-h-32 overflow-y-auto rounded-2xl border bg-background/50 p-2 font-mono text-xs text-destructive">
+          <div className="scroll-thin max-h-32 overflow-y-auto rounded-2xl bg-secondary p-2 font-mono text-xs text-del">
             {confirmInfo?.sample.map((p) => <div key={p}>− {p}</div>)}
             {confirmInfo && confirmInfo.deleted > confirmInfo.sample.length && <div className="text-muted-foreground">…dan {confirmInfo.deleted - confirmInfo.sample.length} lainnya</div>}
           </div>

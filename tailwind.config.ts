@@ -7,10 +7,11 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Plus Jakarta Sans Variable"', "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
-        display: ['"Sora Variable"', '"Plus Jakarta Sans Variable"', "ui-sans-serif", "system-ui", "sans-serif"],
-        mono: ['"JetBrains Mono Variable"', "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+        sans: ['"Figtree Variable"', "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        display: ['"Figtree Variable"', "ui-sans-serif", "system-ui", "sans-serif"],
+        mono: ['"Geist Mono Variable"', "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
+      fontWeight: { semibold: "500", bold: "500" },
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
@@ -28,20 +29,15 @@ const config: Config = {
         warn: "var(--warn)",
         info: "var(--info)",
         brand: { from: "var(--brand-from)", to: "var(--brand-to)" },
+        add: { DEFAULT: "var(--add)", bg: "var(--add-bg)", bar: "var(--add-bar)" },
+        mod: { DEFAULT: "var(--mod)", bg: "var(--mod-bg)", bar: "var(--mod-bar)" },
+        del: { DEFAULT: "var(--del)", bg: "var(--del-bg)", bar: "var(--del-bar)" },
       },
       borderRadius: { lg: "var(--radius)", md: "calc(var(--radius) - 4px)", sm: "calc(var(--radius) - 8px)" },
-      boxShadow: {
-        glow: "0 8px 28px -10px color-mix(in srgb, var(--brand-from) 38%, transparent)",
-        soft: "0 1px 0 0 color-mix(in srgb, var(--foreground) 4%, transparent) inset, 0 12px 32px -16px rgb(0 0 0 / 0.35)",
-      },
       keyframes: {
-        shimmer: { "0%": { backgroundPosition: "-200% 0" }, "100%": { backgroundPosition: "200% 0" } },
-        "brand-pulse": { "0%,100%": { opacity: "0.55", transform: "scale(1)" }, "50%": { opacity: "1", transform: "scale(1.06)" } },
         rise: { "0%": { opacity: "0", transform: "translateY(10px)" }, "100%": { opacity: "1", transform: "translateY(0)" } },
       },
       animation: {
-        shimmer: "shimmer 2.2s linear infinite",
-        "brand-pulse": "brand-pulse 1.8s ease-in-out infinite",
         rise: "rise .35s cubic-bezier(.2,.8,.2,1) both",
       },
     },

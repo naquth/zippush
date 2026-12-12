@@ -83,7 +83,7 @@ export function RepoList() {
         {filtered.map((r) => {
           const active = r.name === config.repo && r.owner.login === owner
           return (
-            <Card key={r.id} className={cn("flex flex-col transition-all", active && "border-brand shadow-glow")}>
+            <Card key={r.id} className={cn("flex flex-col transition-all", active && "ring-2 ring-primary")}>
               <CardContent className="flex flex-1 flex-col gap-3 pt-5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
