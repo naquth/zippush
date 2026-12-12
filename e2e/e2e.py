@@ -126,6 +126,7 @@ with sync_playwright() as p:
     c_before = gh.n_commits()
     page.get_by_role('tab', name='Penjelajah').click()
     expect(page.get_by_role('button', name='docs', exact=True)).to_be_visible(timeout=8000)
+    page.get_by_role('button', name='Opsi docs').click()
     page.get_by_role('button', name='Hapus docs').click()
     page.get_by_role('dialog').get_by_role('button', name='Hapus', exact=True).click()
     page.wait_for_timeout(1500)
@@ -134,6 +135,7 @@ with sync_playwright() as p:
     # ── repositori: hapus butuh ketik nama ──
     page.get_by_role('tab', name='Repositori').click()
     expect(page.get_by_text('2 repositori')).to_be_visible(timeout=8000)
+    page.get_by_role('button', name='Opsi demo').click()
     page.get_by_role('button', name='Hapus demo').click()
     delbtn = page.get_by_role('dialog').get_by_role('button', name='Hapus permanen')
     check(delbtn.is_disabled(), 'hapus repo terkunci sampai nama diketik')

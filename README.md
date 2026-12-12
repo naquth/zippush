@@ -5,7 +5,7 @@
 Push **ZIP, folder, atau file** ke GitHub dalam **satu commit** — langsung dari browser, tanpa terminal, tanpa server.
 
 ## Desain
-Gaya **native lembut dengan inti diff**: kanvas abu kebiruan, kartu putih berbentuk grup inset, aksen **biru ultramarin**, judul besar, tombol aksi pil 56px, dan tab bar melayang di HP (rail kiri di desktop). Layar Unggah mengalir dari Sumber → Tujuan → Antrean → Tinjau → Luncurkan; ringkasan perubahan tampil sebagai bar proporsi diffstat, pil jumlah, dan daftar file dengan glyph `+` baru / `~` diubah / `−` dihapus (hijau, kuning, merah). Mode gelap memakai palet grafit kebiruan yang sama. Font self-hosted: Figtree (UI) dan Geist Mono (path dan kode) — tanpa request ke pihak ketiga.
+Gaya **native lembut dengan inti diff**: kanvas abu kebiruan, kartu putih berbentuk grup inset, aksen **biru ultramarin**, judul besar, tombol aksi pil 56px, dan tab bar melayang di HP (rail kiri di desktop). Layar Unggah mengalir dari Sumber → Tujuan → Antrean → Tinjau → Luncurkan; ringkasan perubahan tampil sebagai bar proporsi diffstat, pil jumlah, dan daftar file dengan glyph `+` baru / `~` diubah / `−` dihapus (hijau, kuning, merah). Halaman Penjelajah, Repositori, dan Pengaturan memakai pola daftar inset yang sama: baris dapat digeser ke kiri (atau ketuk ⋯) untuk menampilkan aksi Unduh dan Hapus, dan Pengaturan dibagi per bagian dengan caption dan catatan kaki. Mode gelap memakai palet grafit kebiruan yang sama. Font self-hosted: Figtree (UI) dan Geist Mono (path dan kode) — tanpa request ke pihak ketiga.
 
 ## Kenapa cepat & tidak timeout
 

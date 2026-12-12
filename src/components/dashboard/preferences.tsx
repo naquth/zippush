@@ -1,38 +1,39 @@
 
-import { useState, useRef, useEffect, type ReactNode } from "react"
+import { useState, useRef, useEffect, type ComponentProps, type ReactNode } from "react"
 import { toast } from "sonner"
-import { Download, Upload, Trash, Save, CheckCircle2, XCircle, Eye, EyeOff, ShieldAlert, ExternalLink, KeyRound, Target, Database, Sparkles } from "lucide-react"
+import { Download, Upload, Trash, CheckCircle2, XCircle, Eye, EyeOff, ShieldAlert, ExternalLink } from "lucide-react"
 import { useWorkspace, defaultConfig, type PushConfig } from "@/lib/workspace"
 import { ViewHeader } from "@/components/shell/view-header"
-import { Card, CardContent } from "@/components/ui/card"
+import { Group, Row, RowButton } from "@/components/ui/group"
 import { Label } from "@/components/ui/label"
-import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { normalizeFolder } from "@/lib/zippush/paths"
+import { cn } from "@/lib/utils"
 import { PROVIDERS, type AiProvider, type AiLanguage } from "@/lib/zippush/ai"
 
 const TOKEN_URL = "https://github.com/settings/tokens/new?scopes=repo,workflow&description=Naquth"
 
-function Section({ n, icon, title, desc, children }: { n: number; icon: ReactNode; title: string; desc: string; children: ReactNode }) {
+/** Bagian ala pengaturan native: caption di atas, grup inset, catatan kaki di bawah. */
+function Section({ title, footer, children }: { title: string; footer?: ReactNode; children: ReactNode }) {
   return (
-    <Card>
-      <CardContent className="space-y-5 pt-5 sm:pt-6">
-        <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-secondary text-foreground">{icon}</span>
-          <div>
-            <p className="text-xs font-medium text-primary">Langkah {n}</p>
-            <h2 className="font-display text-lg font-bold leading-tight">{title}</h2>
-            <p className="text-sm text-muted-foreground">{desc}</p>
-          </div>
-        </div>
-        {children}
-      </CardContent>
-    </Card>
+    <section>
+      <h2 className="mb-1.5 ml-4 mt-6 text-[13px] font-normal tracking-normal text-muted-foreground">{title}</h2>
+      <Group>{children}</Group>
+      {footer && <div className="mx-4 mt-1.5 space-y-1 text-xs text-muted-foreground">{footer}</div>}
+    </section>
   )
 }
+
+/** Input satu baris, rata kanan, tanpa kotak. */
+function InlineInput({ className, ...rest }: ComponentProps<"input">) {
+  return <input className={cn("min-w-0 flex-1 bg-transparent py-3 text-right text-[15px] outline-none placeholder:text-muted-foreground/60", className)} {...rest} />
+}
+
+const inlineSelect = "h-auto w-auto max-w-full justify-end gap-1 border-0 bg-transparent p-0 text-[15px] text-muted-foreground focus:ring-0 focus-visible:ring-2"
+const rowLabel = "shrink-0 text-[15px] font-normal"
 
 export function Preferences() {
   const { config, setConfig, clearAll, user, scopes, userError, owner, repositories, branches, refreshUser } = useWorkspace()
@@ -99,177 +100,181 @@ export function Preferences() {
 
   return (
     <div>
-      <ViewHeader eyebrow="Atur" title="Pengaturan" subtitle="Hubungkan akun, pilih tujuan, dan atur data lokal. Semuanya hanya di browser ini." />
+      <ViewHeader title="Pengaturan" subtitle="Semuanya tersimpan hanya di browser ini." />
 
-      <div className="space-y-4">
-        {/* ───── 1. akun ───── */}
-        <Section n={1} icon={<KeyRound className="h-5 w-5" />} title="Akun GitHub" desc="Token dikirim langsung dari browser ke api.github.com — tidak lewat server kami.">
-          <div className="grid gap-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="token">Personal Access Token</Label>
-              <a href={TOKEN_URL} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-xs font-semibold underline decoration-primary underline-offset-4">
-                Buat token <ExternalLink className="h-3 w-3" />
-              </a>
-            </div>
-            <div className="relative">
-              <Input id="token" type={showToken ? "text" : "password"} value={form.token} onChange={(e) => patch({ token: e.target.value })}
-                placeholder="ghp_… atau github_pat_…" autoComplete="off" spellCheck={false} className="pr-12 font-mono" />
-              <button type="button" onClick={() => setShowToken((v) => !v)} aria-label="Tampilkan/sembunyikan token"
-                className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground">
-                {showToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-          </div>
-
-          <div className="flex items-start justify-between gap-3 rounded-2xl border bg-secondary/40 p-3.5">
-            <div className="space-y-0.5">
-              <Label htmlFor="remember" className="text-sm">Ingat token di perangkat ini</Label>
-              <p className="text-xs text-muted-foreground">
-                Mati (disarankan): token hanya hidup selama tab terbuka. Hidup: disimpan <b>tanpa enkripsi</b> di browser ini — jangan aktifkan di perangkat bersama.
+      {/* ───── akun ───── */}
+      <Section
+        title="Akun GitHub"
+        footer={
+          <>
+            <p>Token dikirim langsung dari browser ke api.github.com, tidak lewat server kami.</p>
+            {user && !userError && <p className="flex items-center gap-1.5 text-sm font-medium text-success"><CheckCircle2 className="h-4 w-4" aria-hidden /> Terhubung sebagai @{user.login}</p>}
+            {userError && <p className="flex items-center gap-1.5 text-sm font-medium text-destructive"><XCircle className="h-4 w-4 shrink-0" aria-hidden /> {userError}</p>}
+          </>
+        }
+      >
+        {user && !userError && (
+          <Row className="py-2.5">
+            <Avatar className="h-10 w-10">
+              <AvatarImage src={user.avatar_url} alt={user.login} />
+              <AvatarFallback>{user.login?.substring(0, 2).toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <p className="truncate text-[15px] font-medium">{user.name || user.login}</p>
+              <p className="break-words font-mono text-[11px] text-muted-foreground">
+                {scopes === null ? "Fine-grained token (scope tidak ditampilkan GitHub)" : `Scope: ${scopes.join(", ") || "—"}`}
               </p>
             </div>
-            <Switch id="remember" checked={form.rememberToken} onCheckedChange={(v) => patch({ rememberToken: v })} />
+          </Row>
+        )}
+        <Row>
+          <Label htmlFor="token" className={rowLabel}>Personal Access Token</Label>
+          <InlineInput id="token" type={showToken ? "text" : "password"} value={form.token} onChange={(e) => patch({ token: e.target.value })}
+            placeholder="ghp_… atau github_pat_…" autoComplete="off" spellCheck={false} className="font-mono text-[13px]" />
+          <button type="button" onClick={() => setShowToken((v) => !v)} aria-label="Tampilkan/sembunyikan token" className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-secondary">
+            {showToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
+        </Row>
+        <Row className="py-3">
+          <div className="min-w-0 flex-1">
+            <Label htmlFor="remember" className={rowLabel}>Ingat token di perangkat ini</Label>
+            <p className="mt-0.5 text-xs text-muted-foreground">Mati (disarankan): token hanya hidup selama tab terbuka. Hidup: disimpan <b>tanpa enkripsi</b> di browser ini. Jangan aktifkan di perangkat bersama.</p>
           </div>
+          <Switch id="remember" checked={form.rememberToken} onCheckedChange={(v) => patch({ rememberToken: v })} />
+        </Row>
+        <RowButton onClick={() => { if (!form.token) return toast.error("Token diperlukan"); void handleSave().then(refreshUser) }} className="font-medium text-primary">
+          Simpan &amp; uji koneksi
+        </RowButton>
+        <a href={TOKEN_URL} target="_blank" rel="noreferrer noopener" className="flex min-h-[46px] w-full items-center gap-3 border-t border-border/70 px-4 text-[15px] text-primary transition-colors hover:bg-secondary">
+          Buat token di GitHub <ExternalLink className="ml-auto h-4 w-4" aria-hidden />
+        </a>
+      </Section>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Button variant="secondary" onClick={() => { if (!form.token) return toast.error("Token diperlukan"); void handleSave().then(refreshUser) }}>Simpan &amp; uji koneksi</Button>
-            {user && !userError && <span className="flex items-center gap-1.5 text-sm font-semibold text-success"><CheckCircle2 className="h-4 w-4" /> Terhubung sebagai @{user.login}</span>}
-            {userError && <span className="flex items-center gap-1.5 text-sm font-semibold text-destructive"><XCircle className="h-4 w-4" /> {userError}</span>}
-          </div>
+      {user && broadScopes.length > 0 && (
+        <p className="mt-3 flex items-start gap-2 rounded-2xl bg-mod-bg p-3.5 text-sm">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-mod" aria-hidden />
+          <span>Token ini punya akses sangat luas ({broadScopes.slice(0, 3).join(", ")}{broadScopes.length > 3 ? ", …" : ""}). Naquth hanya butuh <code className="font-mono">repo</code> (+ <code className="font-mono">workflow</code>). Buat token baru yang lebih sempit, idealnya fine-grained untuk satu repo, lalu cabut yang ini.</span>
+        </p>
+      )}
+      {user && !hasRepoScope && (
+        <p className="mt-3 rounded-2xl bg-mod-bg p-3.5 text-sm font-medium text-mod">Token classic ini tidak punya scope <code className="font-mono">repo</code>, jadi unggahan ke repo privat akan gagal.</p>
+      )}
 
-          {user && !userError && (
-            <div className="flex items-center gap-3 rounded-2xl border bg-secondary/40 p-3.5">
-              <Avatar className="h-12 w-12 ring-2 ring-primary/60">
-                <AvatarImage src={user.avatar_url} alt={user.login} />
-                <AvatarFallback>{user.login?.substring(0, 2).toUpperCase()}</AvatarFallback>
-              </Avatar>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold">{user.name || user.login}</p>
-                <p className="break-words font-mono text-[11px] text-muted-foreground">
-                  {scopes === null ? "Fine-grained token (scope tidak ditampilkan GitHub)" : `Scope: ${scopes.join(", ") || "—"}`}
-                </p>
+      {/* ───── tujuan ───── */}
+      <Section
+        title="Tujuan dan commit"
+        footer={<p>Variabel pesan commit: <code className="font-mono">{"{filename}"}</code> <code className="font-mono">{"{count}"}</code> <code className="font-mono">{"{date}"}</code></p>}
+      >
+        <Row>
+          <Label className={rowLabel}>Repositori</Label>
+          <div className="ml-auto flex min-w-0 max-w-[70%] justify-end">
+            {repositories.length > 0 ? (
+              <Select value={selectedFull} onValueChange={onPickRepo}>
+                <SelectTrigger aria-label="Repositori" className={inlineSelect}><SelectValue placeholder="Pilih repositori" /></SelectTrigger>
+                <SelectContent>
+                  {repositories.map((r) => <SelectItem key={r.id} value={r.full_name}>{r.full_name}{r.private ? " 🔒" : ""}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            ) : (
+              <div className="flex gap-2">
+                <InlineInput value={form.username} onChange={(e) => patch({ username: e.target.value })} placeholder="owner" aria-label="Owner" autoComplete="off" className="w-24" />
+                <InlineInput value={form.repo} onChange={(e) => patch({ repo: e.target.value })} placeholder="repo" aria-label="Repositori" autoComplete="off" className="w-28" />
               </div>
-            </div>
-          )}
-          {user && broadScopes.length > 0 && (
-            <p className="flex items-start gap-2 rounded-2xl border border-warn/40 bg-warn/10 p-3 text-sm">
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
-              <span>Token ini punya akses sangat luas ({broadScopes.slice(0, 3).join(", ")}{broadScopes.length > 3 ? ", …" : ""}). Naquth hanya butuh <code className="font-mono">repo</code> (+ <code className="font-mono">workflow</code>). Buat token baru yang lebih sempit — idealnya fine-grained untuk satu repo — lalu cabut yang ini.</span>
-            </p>
-          )}
-          {user && !hasRepoScope && (
-            <p className="text-sm font-semibold text-warn">Token classic ini tidak punya scope <code className="font-mono">repo</code> — unggahan ke repo privat akan gagal.</p>
-          )}
-        </Section>
-
-        {/* ───── 2. tujuan ───── */}
-        <Section n={2} icon={<Target className="h-5 w-5" />} title="Tujuan & commit" desc="Ke mana file dikirim dan bagaimana commit diberi nama.">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-2">
-              <Label>Repositori</Label>
-              {repositories.length > 0 ? (
-                <Select value={selectedFull} onValueChange={onPickRepo}>
-                  <SelectTrigger><SelectValue placeholder="Pilih repositori" /></SelectTrigger>
-                  <SelectContent>
-                    {repositories.map((r) => <SelectItem key={r.id} value={r.full_name}>{r.full_name}{r.private ? " 🔒" : ""}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              ) : (
-                <div className="grid grid-cols-2 gap-2">
-                  <Input value={form.username} onChange={(e) => patch({ username: e.target.value })} placeholder="owner" aria-label="Owner" autoComplete="off" />
-                  <Input value={form.repo} onChange={(e) => patch({ repo: e.target.value })} placeholder="repo" aria-label="Repositori" autoComplete="off" />
-                </div>
-              )}
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="branch">Branch</Label>
-              {branches.length > 0 ? (
-                <Select value={form.branch} onValueChange={(v) => patch({ branch: v })}>
-                  <SelectTrigger id="branch"><SelectValue placeholder="Pilih branch" /></SelectTrigger>
-                  <SelectContent>{branches.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent>
-                </Select>
-              ) : (
-                <Input id="branch" value={form.branch} onChange={(e) => patch({ branch: e.target.value })} placeholder="main" autoComplete="off" />
-              )}
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="folder">Target folder (opsional)</Label>
-              <Input id="folder" value={form.targetFolder} onChange={(e) => patch({ targetFolder: e.target.value })} placeholder="mis. assets/images" autoComplete="off" />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="msg">Pesan commit</Label>
-              <Input id="msg" value={form.commitMessageTemplate} onChange={(e) => patch({ commitMessageTemplate: e.target.value })} placeholder="Upload {filename}" />
-              <p className="text-xs text-muted-foreground">Variabel: <code className="font-mono">{"{filename}"}</code> <code className="font-mono">{"{count}"}</code> <code className="font-mono">{"{date}"}</code></p>
-            </div>
+            )}
           </div>
-        </Section>
-
-        {/* ───── 3. changelog AI ───── */}
-        <Section n={3} icon={<Sparkles className="h-5 w-5" />} title="Changelog AI" desc="Pesan commit dibuat otomatis dari perubahan nyata di setiap unggahan.">
-          <div className="flex items-center justify-between gap-4 rounded-2xl border bg-secondary/40 p-4">
-            <div>
-              <Label htmlFor="ai-on">Buat pesan commit dengan AI</Label>
-              <p className="mt-1 text-xs text-muted-foreground">Bila gagal atau kunci kosong, otomatis memakai template pesan commit.</p>
-            </div>
-            <Switch id="ai-on" checked={form.aiEnabled} onCheckedChange={(v) => patch({ aiEnabled: v })} />
+        </Row>
+        <Row>
+          <Label htmlFor="branch" className={rowLabel}>Branch</Label>
+          <div className="ml-auto flex min-w-0 max-w-[70%] flex-1 justify-end">
+            {branches.length > 0 ? (
+              <Select value={form.branch} onValueChange={(v) => patch({ branch: v })}>
+                <SelectTrigger id="branch" className={inlineSelect}><SelectValue placeholder="Pilih branch" /></SelectTrigger>
+                <SelectContent>{branches.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent>
+              </Select>
+            ) : (
+              <InlineInput id="branch" value={form.branch} onChange={(e) => patch({ branch: e.target.value })} placeholder="main" autoComplete="off" />
+            )}
           </div>
-          {form.aiEnabled && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-2">
-                <Label>Penyedia</Label>
+        </Row>
+        <Row>
+          <Label htmlFor="folder" className={rowLabel}>Target folder (opsional)</Label>
+          <InlineInput id="folder" value={form.targetFolder} onChange={(e) => patch({ targetFolder: e.target.value })} placeholder="/ (akar)" autoComplete="off" className="font-mono text-[13px]" />
+        </Row>
+        <Row>
+          <Label htmlFor="msg" className={rowLabel}>Pesan commit</Label>
+          <InlineInput id="msg" value={form.commitMessageTemplate} onChange={(e) => patch({ commitMessageTemplate: e.target.value })} placeholder="Upload {filename}" className="font-mono text-[13px]" />
+        </Row>
+      </Section>
+
+      {/* ───── changelog AI ───── */}
+      <Section
+        title="Changelog AI"
+        footer={
+          <>
+            <p>Pesan commit dibuat dari perubahan nyata di setiap unggahan. Bila gagal atau kunci kosong, otomatis memakai template pesan commit.</p>
+            {form.aiEnabled && <p>Kunci dikirim langsung dari browser ke <code className="font-mono">{PROVIDERS[form.aiProvider].host}</code>, disimpan seperti token (hanya sesi, kecuali &ldquo;ingat token&rdquo; aktif), dan tidak ikut diekspor.</p>}
+            {form.aiEnabled && <p>Cuplikan isi file: bila hidup, ±500 karakter awal dari maks. 10 file teks juga dikirim ke penyedia AI. Jangan aktifkan untuk kode rahasia.</p>}
+          </>
+        }
+      >
+        <Row>
+          <Label htmlFor="ai-on" className={rowLabel}>Buat pesan commit dengan AI</Label>
+          <Switch id="ai-on" className="ml-auto" checked={form.aiEnabled} onCheckedChange={(v) => patch({ aiEnabled: v })} />
+        </Row>
+        {form.aiEnabled && (
+          <>
+            <Row>
+              <Label className={rowLabel}>Penyedia</Label>
+              <div className="ml-auto">
                 <Select value={form.aiProvider} onValueChange={(v) => patch({ aiProvider: v as AiProvider })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Penyedia" className={inlineSelect}><SelectValue /></SelectTrigger>
                   <SelectContent>{(Object.keys(PROVIDERS) as AiProvider[]).map((k) => <SelectItem key={k} value={k}>{PROVIDERS[k].label}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
-              <div className="grid gap-2">
-                <Label>Bahasa pesan</Label>
+            </Row>
+            <Row>
+              <Label className={rowLabel}>Bahasa pesan</Label>
+              <div className="ml-auto">
                 <Select value={form.aiLanguage} onValueChange={(v) => patch({ aiLanguage: v as AiLanguage })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Bahasa pesan" className={inlineSelect}><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="id">Bahasa Indonesia</SelectItem>
                     <SelectItem value="en">English</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-              <div className="grid gap-2 sm:col-span-2">
-                <Label htmlFor="ai-key">API key {PROVIDERS[form.aiProvider].label}</Label>
-                <div className="relative">
-                  <Input id="ai-key" type={showAiKey ? "text" : "password"} value={form.aiKey} onChange={(e) => patch({ aiKey: e.target.value })} placeholder="Tempel API key" autoComplete="off" className="pr-11" />
-                  <button type="button" onClick={() => setShowAiKey((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-muted-foreground hover:text-foreground" aria-label={showAiKey ? "Sembunyikan kunci" : "Tampilkan kunci"}>
-                    {showAiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-                <p className="text-xs text-muted-foreground">Dikirim langsung dari browser ke <code className="font-mono">{PROVIDERS[form.aiProvider].host}</code>. Disimpan seperti token (hanya sesi, kecuali &ldquo;ingat token&rdquo; aktif) dan tidak ikut diekspor.</p>
-              </div>
-              <div className="grid gap-2 sm:col-span-2">
-                <Label htmlFor="ai-model">Model (opsional)</Label>
-                <Input id="ai-model" value={form.aiModel} onChange={(e) => patch({ aiModel: e.target.value })} placeholder={form.aiProvider === "openrouter" ? "Kosong = otomatis, balapan model gratis" : PROVIDERS[form.aiProvider].defaultModel} autoComplete="off" />
-              </div>
-              <div className="flex items-center justify-between gap-4 rounded-2xl border bg-secondary/40 p-4 sm:col-span-2">
-                <div>
-                  <Label htmlFor="ai-snip">Sertakan cuplikan isi file</Label>
-                  <p className="mt-1 text-xs text-muted-foreground">Mati: AI hanya menerima daftar nama file. Hidup: ±500 karakter awal dari maks. 10 file teks juga dikirim ke penyedia AI — jangan aktifkan untuk kode rahasia.</p>
-                </div>
-                <Switch id="ai-snip" checked={form.aiSnippets} onCheckedChange={(v) => patch({ aiSnippets: v })} />
-              </div>
-            </div>
-          )}
-        </Section>
+            </Row>
+            <Row>
+              <Label htmlFor="ai-key" className={rowLabel}>API key</Label>
+              <InlineInput id="ai-key" type={showAiKey ? "text" : "password"} value={form.aiKey} onChange={(e) => patch({ aiKey: e.target.value })} placeholder="Tempel API key" autoComplete="off" />
+              <button type="button" onClick={() => setShowAiKey((v) => !v)} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-secondary" aria-label={showAiKey ? "Sembunyikan kunci" : "Tampilkan kunci"}>
+                {showAiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </Row>
+            <Row>
+              <Label htmlFor="ai-model" className={rowLabel}>Model (opsional)</Label>
+              <InlineInput id="ai-model" value={form.aiModel} onChange={(e) => patch({ aiModel: e.target.value })} placeholder={form.aiProvider === "openrouter" ? "Otomatis" : PROVIDERS[form.aiProvider].defaultModel} autoComplete="off" spellCheck={false} className="font-mono text-[13px]" />
+            </Row>
+            <Row>
+              <Label htmlFor="ai-snip" className={rowLabel}>Sertakan cuplikan isi file</Label>
+              <Switch id="ai-snip" className="ml-auto" checked={form.aiSnippets} onCheckedChange={(v) => patch({ aiSnippets: v })} />
+            </Row>
+          </>
+        )}
+      </Section>
 
-        {/* ───── 4. data ───── */}
-        <Section n={4} icon={<Database className="h-5 w-5" />} title="Data lokal" desc="Cadangkan pengaturan (tanpa token) atau bersihkan sesi di perangkat ini.">
-          <div className="flex flex-wrap gap-2">
-            <input type="file" ref={fileRef} className="hidden" accept=".json,application/json" onChange={importConfig} />
-            <Button variant="secondary" size="sm" title="Ekspor konfigurasi (tanpa token)" aria-label="Ekspor konfigurasi" onClick={exportConfig}><Download className="h-4 w-4" /> Ekspor</Button>
-            <Button variant="secondary" size="sm" title="Impor konfigurasi" aria-label="Impor konfigurasi" onClick={() => fileRef.current?.click()}><Upload className="h-4 w-4" /> Impor</Button>
-            <Button variant="destructive" size="sm" onClick={handleClear}><Trash className="h-4 w-4" /> Hapus sesi</Button>
-          </div>
-        </Section>
-      </div>
+      {/* ───── data ───── */}
+      <Section title="Data lokal" footer={<p>Ekspor tidak menyertakan token maupun kunci AI.</p>}>
+        <input type="file" ref={fileRef} className="hidden" accept=".json,application/json" onChange={importConfig} />
+        <RowButton onClick={exportConfig} aria-label="Ekspor konfigurasi" className="text-primary"><Download className="h-[18px] w-[18px]" aria-hidden /> Ekspor konfigurasi</RowButton>
+        <RowButton onClick={() => fileRef.current?.click()} aria-label="Impor konfigurasi" className="text-primary"><Upload className="h-[18px] w-[18px]" aria-hidden /> Impor konfigurasi</RowButton>
+        <RowButton onClick={handleClear} className="text-destructive"><Trash className="h-[18px] w-[18px]" aria-hidden /> Hapus sesi di perangkat ini</RowButton>
+      </Section>
 
-      <div className="sticky bottom-24 z-20 mt-5 flex justify-end rounded-[28px] bg-card p-2 lg:bottom-6">
-        <Button onClick={handleSave} className="w-full sm:w-auto sm:px-10"><Save className="h-4 w-4" /> Simpan</Button>
+      <div className="sticky bottom-24 z-20 mt-6 lg:bottom-6">
+        <div className="rounded-[32px] bg-card p-1.5 ring-1 ring-border">
+          <Button onClick={handleSave} className="h-12 w-full text-[15px]">Simpan</Button>
+        </div>
       </div>
     </div>
   )
